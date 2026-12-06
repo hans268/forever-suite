@@ -76,7 +76,11 @@ describe("buy choke point", function()
     assert.equal(100, ForeverSuite.AH:Session().spentCopper)
     local b2 = ForeverSuite.AH:CreateBuyButton("FSTestBuy2", nil, "Disenchant", function() return deal end)
     b2:Click()
-    assert.equal(0, #(function() local n = {} for _, c in ipairs(client2.ah.calls) do if c[1] == "PlaceBid" then n[#n + 1] = c end end return n end)())
+    local placed = 0
+    for _, c in ipairs(client2.ah.calls) do
+      if c[1] == "PlaceBid" then placed = placed + 1 end
+    end
+    assert.equal(0, placed)
   end)
 
   it("refuses while the auction house is closed", function()
