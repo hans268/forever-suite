@@ -58,6 +58,8 @@ Run with LO before each release. Test on cheap items first. Keep `/console scrip
 - [ ] With the buff it shows "Disenchant (N left)" and the buff's time left matches the buff tooltip [Outside: aura 1283701 readable].
 - [ ] Spam-click fast: exactly one item is disenchanted per cast, never a second cast while casting or while the loot window is open; with Auto Loot on it moves to the next green by itself.
 - [ ] It never targets soulbound gear, blues (unless turned on), or items on the ignore list.
+- [ ] Open AH mail with an item that cannot be taken (e.g. a unique item you already carry): it stops within about 2 s with "could not be taken" or the game's error, and does not retry it.
+- [ ] Cast Disenchant from the spellbook on some item: no `deResults` row is logged for it, and the button's next click still disenchants its own target.
 - [ ] After /reload, `ForeverDE_Log.deResults` has one row per material looted, with the source item and Salvager on/off.
 - [ ] No ADDON_ACTION_BLOCKED in `/fs selftest` after a full disenchanting session, including entering combat once.
 

@@ -66,21 +66,27 @@ function D.start(opts)
   _G.GetNumLootItems = function() return #loot end
   _G.GetLootSlotLink = function(i) return loot[i] and loot[i][1] end
   _G.GetLootSlotInfo = function(i) return nil, nil, loot[i] and loot[i][2] end
-  -- Inbox: mail = { { invoice = "buyer"|..., items = { [a] = true } }, ... }; TakeInboxItem removes the item.
+  -- Inbox: mail = { { invoice = "buyer"|..., items = { [a] = true } }, ... }; TakeInboxItem removes the item and
+  -- fires MAIL_INBOX_UPDATE; an item set to "stuck" stays (a take the server refuses).
   local mail = opts.mail or {}
+  local clientRef
   _G.GetInboxNumItems = function() return #mail end
   _G.GetInboxInvoiceInfo = function(i) return mail[i].invoice end
   _G.GetInboxHeaderInfo = function(i) return nil, nil, nil, nil, nil, nil, nil, next(mail[i].items) ~= nil end
   _G.GetInboxItem = function(i, a) return mail[i].items[a] and "item" or nil end
   _G.TakeInboxItem = function(i, a)
+    if mail[i].items[a] == "stuck" then return end
     mail[i].items[a] = nil
+    local placed = false
     for b = 0, 4 do
       for slot = 1, 16 do
-        if not bags[b][slot] then bags[b][slot] = { itemID = 1 }; return end
+        if not placed and not bags[b][slot] then bags[b][slot] = { itemID = 1 }; placed = true end
       end
     end
+    if clientRef then clientRef.fire("MAIL_INBOX_UPDATE") end
   end
   local coreNs, client = H.loadCore({ addons = { de }, tsm = opts.tsm })
+  clientRef = client
   -- Tickers that keep their interval (the core helper runs every ticker on every tick).
   _G.C_Timer.NewTicker = function(interval, fn)
     local t = { due = client.now + interval }

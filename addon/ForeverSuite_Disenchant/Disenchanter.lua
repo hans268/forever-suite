@@ -16,6 +16,7 @@ DE.DEFAULTS = {
   deIgnore = {},            -- [itemID] = true: never disenchant
 }
 DE.LOOT_WINDOW = 15         -- s from the cast to the loot that is its result
+DE.CLICK_WINDOW = 1         -- s from a button click to its UNIT_SPELLCAST_SENT
 
 local FS, button
 local state = { casting = false, loot = false }
@@ -124,6 +125,7 @@ local function create()
   button:SetAttribute("useOnKeyDown", false)
   -- The slot must still hold the piece it aims at: bags can change between two updates.
   button:SetScript("PreClick", function(self)
+    self.clickedAt = GetTime()
     local p = self.piece
     if p and not InCombatLockdown() then
       local info = C_Container.GetContainerItemInfo(p.bag, p.slot)
@@ -141,10 +143,12 @@ local function onSpell(event, unit, ...)
   if id ~= Data.DISENCHANT_SPELL then return end
   if event == "UNIT_SPELLCAST_SENT" then
     state.casting = true
-    local p = button and button.piece
+    -- Only a cast from this button has a known source: a spellbook or macro cast does not go through PreClick.
+    local p = button and button.clickedAt and GetTime() - button.clickedAt < DE.CLICK_WINDOW and button.piece
+    if button then button.clickedAt = nil end
     local info = p and ns.Sniper.InfoOf(p.itemID) or {}
-    pending = { t = GetTime(), itemID = p and p.itemID, salvager = DE.SalvagerLeft() ~= nil,
-      ilvl = info.ilvl, quality = info.quality, classID = info.classID }
+    pending = p and { t = GetTime(), itemID = p.itemID, salvager = DE.SalvagerLeft() ~= nil,
+      ilvl = info.ilvl, quality = info.quality, classID = info.classID } or nil
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
     state.casting = false
   else -- failed or interrupted

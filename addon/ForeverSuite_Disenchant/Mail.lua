@@ -7,9 +7,11 @@ ns.Mail = Mail
 
 Mail.TAKE_EVERY = 0.4   -- s between takes: the server answers each with MAIL_INBOX_UPDATE
 Mail.MAX_ATTACH = 16    -- ATTACHMENTS_MAX_RECEIVE on Retail
+Mail.MAX_STUCK = 3      -- steps that find the last take's item still there before giving up
 
 local FS, button, ticker
-local taken = 0
+local taken, stuck = 0, 0
+local last -- { i, a } of the last take, until MAIL_INBOX_UPDATE shows it gone
 
 --- The next won-auction mail with an item still attached: index, attachment slot. nil when none.
 function Mail.NextWon()
@@ -32,7 +34,7 @@ end
 
 function Mail.Stop(why)
   if ticker then ticker:Cancel() end
-  ticker = nil
+  ticker, last = nil, nil
   if why then FS.Log:Print(("Open AH mail: took %d item(s), %s."):format(taken, why)) end
   if button then button:SetText("Open AH mail") end
 end
@@ -41,14 +43,21 @@ local function step()
   if freeSlots() == 0 then return Mail.Stop("bags are full") end
   local i, a = Mail.NextWon()
   if not i then return Mail.Stop("no won auctions left") end
+  -- A take that fails (unique item, server error) leaves the same attachment first in line: do not loop on it.
+  if last and last.i == i and last.a == a then
+    stuck = stuck + 1
+    if stuck >= Mail.MAX_STUCK then return Mail.Stop("an item could not be taken, take it by hand") end
+    return
+  end
+  stuck = 0
+  last = { i = i, a = a }
   TakeInboxItem(i, a)
-  taken = taken + 1
   if button then button:SetText(("Taking... %d"):format(taken)) end
 end
 
 function Mail.Start()
   if ticker then return Mail.Stop("stopped") end
-  taken = 0
+  taken, stuck, last = 0, 0, nil
   ticker = C_Timer.NewTicker(Mail.TAKE_EVERY, step)
   step()
 end
@@ -66,5 +75,14 @@ function Mail.Init(fs)
   FS = fs
   FS.Bus:On("MAIL_SHOW", "Disenchant:mail", create)
   FS.Bus:On("MAIL_CLOSED", "Disenchant:mail", function() Mail.Stop() end)
+  -- Count a take only when the inbox shows its item gone.
+  FS.Bus:On("MAIL_INBOX_UPDATE", "Disenchant:mail", function()
+    if ticker and last and not GetInboxItem(last.i, last.a) then
+      taken, last = taken + 1, nil
+    end
+  end)
+  FS.Bus:On("UI_ERROR_MESSAGE", "Disenchant:mail", function(_, _, message)
+    if ticker and last then Mail.Stop(("the game said \"%s\""):format(tostring(message))) end
+  end)
   if MailFrame and MailFrame:IsShown() then create() end -- the module may load on MAIL_SHOW itself
 end
