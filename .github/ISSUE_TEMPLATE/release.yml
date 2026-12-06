@@ -1,0 +1,11 @@
+name: Release
+description: Track one release through the in-game checklist
+labels: ["type:release"]
+title: "Release vX.Y.Z"
+body:
+  - type: input
+    id: version
+    attributes: {label: Version}
+    validations: {required: true}
+  - type: markdown
+    attributes: {value: "Run docs/in-game-checklist.md on the release branch with LO, then tag."}

@@ -1,0 +1,15 @@
+name: Bug
+description: Something in the suite or app does not work
+labels: ["type:bug"]
+body:
+  - type: input
+    id: version
+    attributes: {label: Suite version and client patch, placeholder: "0.2.0 on 1.60.1"}
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes: {label: Steps to reproduce}
+    validations: {required: true}
+  - type: textarea
+    id: errors
+    attributes: {label: Lua errors and ADDON_ACTION_BLOCKED / FORBIDDEN lines, render: text}

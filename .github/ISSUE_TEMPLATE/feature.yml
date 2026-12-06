@@ -1,0 +1,21 @@
+name: Feature
+description: A new capability for a module or the core
+labels: ["type:feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes: {label: Problem it solves}
+    validations: {required: true}
+  - type: textarea
+    id: proposal
+    attributes: {label: Proposal}
+  - type: dropdown
+    id: area
+    attributes: {label: Area, options: [core, disenchant, planner, app, ci]}
+    validations: {required: true}
+  - type: checkboxes
+    id: tos
+    attributes:
+      label: ToS
+      options:
+        - label: This touches buying, posting or anything that acts on the auction house (adds the tos-sensitive label)
