@@ -1,6 +1,6 @@
 -- The shared auction house request gate: pure state machine (no game API; time and client calls are injected).
 -- Ported from Salvager's Queue.lua (MIT, (c) 2026 rojo; see LICENSE-THIRD-PARTY.md), to Rook's spec
--- (rook/ah-queue-spec.md) and the core design doc. AH.lua wires it to the client.
+-- (rook/ah-queue-spec.md) and the core design doc. ../AH.lua wires it to the client.
 --
 -- Hard rules (PR blockers):
 -- 1. One message in flight. The next goes only when the last was answered or timed out AND the lock is ready.
@@ -235,19 +235,31 @@ local function lockOpen(self, now)
   return false
 end
 
-local function watch(self, now)
+-- The lock opened (THROTTLED_SYSTEM_READY, or seen open after being shut): start of the click gap.
+function Q:OnLockReady()
+  self.openAt = self.env.now()
+  self.seenShut = false
+end
+
+local function trackLock(self, now)
   if self.env.ready() then
-    self.notReadySince = nil
     if self.seenShut then
       self.openAt, self.seenShut = now, false
     end
+  else
+    self.seenShut = true
+  end
+end
+
+local function watch(self, now)
+  if self.env.ready() then
+    self.notReadySince = nil
     if self.state == "stuck" then
       self.state = "ok"
       if self.env.notify then self.env.notify("ok") end
     end
     return
   end
-  self.seenShut = true
   self.notReadySince = self.notReadySince or now
   if self.state ~= "stuck" and now - self.notReadySince >= Q.WATCHDOG then
     self.state = "stuck"
@@ -293,6 +305,7 @@ end
 function Q:Pump()
   if not self.open then return end
   local now = self.env.now()
+  trackLock(self, now) -- also while a request is in flight: the lock usually shuts and reopens then
   expire(self, now)
   if self.flying then return end
   watch(self, now)
@@ -332,6 +345,9 @@ function Q:NoteSend(kind, keys)
   if self.sending then return end -- our own send, already counted
   local now = self.env.now()
   self.window[#self.window + 1] = now
+  if kind == "browse" and self.flying and not self.flying.foreign and self.flying.kind == "browse" then
+    self.flying.tainted = true
+  end
   if kind == "search" or kind == "sell" then
     for _, k in ipairs(keys or {}) do self.held[k] = true end
   end
@@ -343,15 +359,16 @@ end
 
 local function matches(f, kind, key)
   if kind == "browse" then return f.kind == "browse" end
+  local sellKey = kind == "item" and key and ("s:" .. key:match("^i:(%d+)")) or nil
   if f.foreign then
     for _, k in ipairs(f.keys) do
-      if k == key then return true end
+      if k == key or k == sellKey then return true end
     end
     return false
   end
   if f.key == key then return true end
   -- A sell search's reply arrives as an item reply.
-  return f.kind == "sell" and kind == "item" and key and f.key == ("s:" .. key:match("^i:(%d+)"))
+  return f.kind == "sell" and sellKey ~= nil and f.key == sellKey
 end
 
 -- A result event. kind = "commodity" | "item" | "browse"; key = Q.Key of the event's item (nil for browse).
@@ -367,6 +384,19 @@ function Q:OnAnswer(kind, key)
         return -- the client's cached answer; the real one follows
       end
       self.flying = nil
+      if f.tainted then
+        -- Another addon browsed while ours was in flight: this reply may be theirs. Ask again.
+        f.tainted = false
+        f.tries = f.tries + 1
+        if f.tries <= Q.MAX_TRIES then
+          insert(self, f, true)
+        else
+          finish(self, f, false, "error")
+        end
+        self:Pump()
+        return
+      end
+      if f.key then self.held[f.key] = true end -- covers sell searches, whose reply carries an item key
       local result = collect(self, f)
       if result then
         if f.key then self.cache[f.key] = { result = result, at = now } end

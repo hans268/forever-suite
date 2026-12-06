@@ -118,7 +118,7 @@ end
 local bus = "core:ah"
 FS.Bus:On("AUCTION_HOUSE_SHOW", bus, function() core:SetOpen(true); startTicker() end)
 FS.Bus:On("AUCTION_HOUSE_CLOSED", bus, function() stopTicker(); core:SetOpen(false) end)
-FS.Bus:On("AUCTION_HOUSE_THROTTLED_SYSTEM_READY", bus, function() core:Pump() end)
+FS.Bus:On("AUCTION_HOUSE_THROTTLED_SYSTEM_READY", bus, function() core:OnLockReady(); core:Pump() end)
 FS.Bus:On("AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED", bus, function() core:OnDropped() end)
 FS.Bus:On("COMMODITY_SEARCH_RESULTS_UPDATED", bus, function(_, itemID) core:OnAnswer("commodity", Q.Key("commodity", itemID)) end)
 FS.Bus:On("ITEM_SEARCH_RESULTS_UPDATED", bus, function(_, itemKey) core:OnAnswer("item", keyOfEventItem(itemKey)) end)
