@@ -7,7 +7,8 @@ on:
 
 jobs:
   pr-rules:
-    if: github.event_name == 'pull_request'
+    # Dependabot's version-bump PRs have no persona and no changelog line; Warden reviews them instead.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
