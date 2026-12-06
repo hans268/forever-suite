@@ -10,6 +10,7 @@
 Core\Util.lua
 Core\Schema.lua
 Core\Bus.lua
+Core\TSMCache.lua
 Core\Core.lua
 Core\Events.lua
 Core\Log.lua
@@ -17,5 +18,6 @@ Core\Store.lua
 Core\Settings.lua
 Core\Combat.lua
 Core\Slash.lua
+Core\TSM.lua
 Core\Loader.lua
 Core\Init.lua
