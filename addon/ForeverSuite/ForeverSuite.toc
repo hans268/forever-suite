@@ -1,0 +1,21 @@
+## Interface: 16001
+## Title: Forever Suite
+## Notes: Shared core for the Forever Suite addons: settings, saved data, events, module loading.
+## Author: forever-suite
+## Version: 0.1.0
+## SavedVariables: ForeverSuite_DB
+## OptionalDeps: TradeSkillMaster
+## X-FS-API: 1
+
+Core\Util.lua
+Core\Schema.lua
+Core\Bus.lua
+Core\Core.lua
+Core\Events.lua
+Core\Log.lua
+Core\Store.lua
+Core\Settings.lua
+Core\Combat.lua
+Core\Slash.lua
+Core\Loader.lua
+Core\Init.lua

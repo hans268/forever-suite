@@ -2,13 +2,15 @@
 -- so a typo in an API name fails the lint.
 std = "lua51"
 max_line_length = 140
+self = false -- methods on API tables take self by convention even when unused
 exclude_files = { "addon/libs/**" }
 files["addon/spec/**"] = { std = "+busted" }
 
 read_globals = {
   -- Core
   "CreateFrame", "C_Timer", "GetTime", "time", "date", "hooksecurefunc",
-  "UIParent", "GameTooltip", "DEFAULT_CHAT_FRAME", "SlashCmdList",
+  "UIParent", "GameTooltip", "DEFAULT_CHAT_FRAME",
+  "geterrorhandler", "InCombatLockdown", "UnitName", "UnitFactionGroup", "C_UnitAuras",
   "GetItemInfo", "GetCoinTextureString", "C_Item",
   -- Auction house (Retail API, Forever)
   "C_AuctionHouse", "Enum", "AuctionHouseFrame",
@@ -18,7 +20,7 @@ read_globals = {
 }
 -- SavedVariables / Data.lua tables the addon owns
 -- Only the core may create globals; modules reach it through ForeverSuite.
-globals = { "ForeverSuite", "ForeverSuite_DB", "SLASH_FOREVERSUITE1", "SLASH_FOREVERSUITE2" }
+globals = { "ForeverSuite", "ForeverSuite_DB", "SLASH_FOREVERSUITE1", "SLASH_FOREVERSUITE2", "SlashCmdList" }
 
 -- Modules must not add globals beyond their own SavedVariables.
 files["addon/ForeverSuite_Disenchant/**"] = {
