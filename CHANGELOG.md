@@ -5,6 +5,7 @@ Versions follow [SemVer](https://semver.org/) and stay at 0.x until the first in
 
 ## [Unreleased]
 ### Added
+- Disenchant module skeleton: `ForeverSuite_Disenchant` TOC (load with the AH, on the Salvager buff, at a mailbox or on `/fs de`), versioned `ForeverDE_Log` (Ledger contract), disenchant table and value model (Salvager bonus, AH cut, buy cap = value -8% and >= 2s profit), `/fs de bands` priced from TSM as a check against the community sheet.
 - Suite layout: core `ForeverSuite` + LoadOnDemand `ForeverSuite_Disenchant`.
 - PR template with ToS check, CI (luacheck, TOC check, busted, ruff, pytest), in-game test checklist.
 - Core skeleton: `ForeverSuite:Require`, module registry, event bus, saved-data versions and migrations, settings profiles, load-on-demand triggers (`X-FS-LoadOn`), `/fs` and `/fs selftest`.
