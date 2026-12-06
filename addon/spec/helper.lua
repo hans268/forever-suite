@@ -116,7 +116,10 @@ function H.installClient(opts)
     ConfirmCommoditiesPurchase = rec("ConfirmCommoditiesPurchase"),
     CancelCommoditiesPurchase = rec("CancelCommoditiesPurchase"),
   }
-  _G.Enum = { AuctionHouseSortOrder = { Price = 0, Name = 1, Level = 2, Bid = 3, Buyout = 4 } }
+  _G.Enum = {
+    AuctionHouseSortOrder = { Price = 0, Name = 1, Level = 2, Bid = 3, Buyout = 4 },
+    AuctionHouseError = { NotEnoughMoney = 0, HigherBid = 1, BidIncrement = 2, BidOwn = 3, ItemNotFound = 4, IsBusy = 8 },
+  }
   client.tickers = {}
   _G.C_Timer = {
     NewTicker = function(_, fn)

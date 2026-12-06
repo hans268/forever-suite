@@ -121,13 +121,33 @@ describe("buy choke point", function()
   it("frees a purchase only on an explicit failure it can attribute", function()
     AH:StartSession({ maxCopper = 1000, maxItems = 10 })
     button:Click()
-    client.fire("AUCTION_HOUSE_SHOW_ERROR", 1)
+    client.fire("AUCTION_HOUSE_SHOW_ERROR", 4) -- ItemNotFound
     assert.equal(0, AH:Session().pendingCopper)
     button:Click()
     deal = { kind = "item", auctionID = 2, buyout = 200 }
     button:Click()
-    client.fire("AUCTION_HOUSE_SHOW_ERROR", 1) -- two on their way: which one failed is unknown, keep both
+    client.fire("AUCTION_HOUSE_SHOW_ERROR", 4) -- two on their way: which one failed is unknown, keep both
     assert.equal(300, AH:Session().pendingCopper)
+  end)
+
+  it("ignores AH errors that are not purchase failures", function()
+    AH:StartSession({ maxCopper = 1000, maxItems = 10 })
+    button:Click()
+    client.fire("AUCTION_HOUSE_SHOW_ERROR", 8) -- IsBusy: not a purchase failure
+    assert.equal(100, AH:Session().pendingCopper)
+    client.fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 1)
+    assert.equal(100, AH:Session().spentCopper)
+  end)
+
+  it("still counts a purchase that succeeds after its failure released it", function()
+    AH:StartSession({ maxCopper = 1000, maxItems = 10 })
+    button:Click()
+    client.fire("AUCTION_HOUSE_SHOW_ERROR", 0) -- NotEnoughMoney, but the purchase went through after all
+    assert.equal(0, AH:Session().pendingCopper)
+    client.now = client.now + 10
+    client.fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 1)
+    assert.equal(100, AH:Session().spentCopper)
+    assert.equal(1, AH:Session().items)
   end)
 
   it("refuses while the auction house is closed", function()

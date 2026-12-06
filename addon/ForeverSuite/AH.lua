@@ -262,23 +262,48 @@ FS.Bus:On("FS_CORE_READY", bus, function()
 end)
 -- Purchases are counted on the game's success events, never on money changes (deposits, postage and repairs
 -- also lower money). Money drops are only logged, as a cross-check for the in-game test.
+-- Released item purchases are remembered for LATE_WINDOW s, so a success that arrives after a release still counts.
+local LATE_WINDOW = 30
+local released = {} -- auctionID -> { buyout, at }
+
 FS.Bus:On("AUCTION_HOUSE_PURCHASE_COMPLETED", bus, function(_, auctionID)
   local token = itemTokens[auctionID]
   if token then
     itemTokens[auctionID] = nil
     Caps.Settle(session, token)
     report(nil, "bought", { auctionID = auctionID })
+    return
+  end
+  local r = released[auctionID]
+  if r and GetTime() - r.at <= LATE_WINDOW then
+    released[auctionID] = nil
+    Caps.Settle(session, Caps.Reserve(session, r.buyout, 1, GetTime()))
+    report(nil, "bought", { auctionID = auctionID, late = true })
   end
 end)
-FS.Bus:On("AUCTION_HOUSE_SHOW_ERROR", bus, function()
+
+-- Only these errors mean a purchase failed; the event also fires for search and other errors.
+-- Names are resolved from the client's enum; one missing on 1.60.1 just never releases (probe list).
+local PURCHASE_FAILURES = {}
+for _, name in ipairs({ "NotEnoughMoney", "ItemNotFound", "BidOwn", "HigherBid" }) do
+  local code = Enum.AuctionHouseError and Enum.AuctionHouseError[name]
+  if code ~= nil then PURCHASE_FAILURES[code] = true end
+end
+
+FS.Bus:On("AUCTION_HOUSE_SHOW_ERROR", bus, function(_, code)
+  if not PURCHASE_FAILURES[code] then return end
   -- The error names no auction. Release only when exactly one item purchase is on its way; otherwise keep
   -- every reservation (over-counting is safe, under-counting is not).
   local onlyID, count = nil, 0
   for auctionID in pairs(itemTokens) do onlyID, count = auctionID, count + 1 end
   if count == 1 then
-    Caps.Release(session, itemTokens[onlyID])
+    local token = itemTokens[onlyID]
     itemTokens[onlyID] = nil
-    report(nil, "failed", { auctionID = onlyID })
+    for _, p in ipairs(session.pending) do
+      if p.token == token then released[onlyID] = { buyout = p.copper, at = GetTime() } end
+    end
+    Caps.Release(session, token)
+    report(nil, "failed", { auctionID = onlyID, code = code })
   end
 end)
 FS.Bus:On("PLAYER_LOGIN", bus, function() lastMoney = GetMoney() end)
