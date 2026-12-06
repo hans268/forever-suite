@@ -8,10 +8,12 @@ Run with LO before each release. Test on cheap items first. Keep `/console scrip
 - [ ] Core loads with no Lua errors; version shows in `/fsuite`.
 - [ ] The disenchant module stays unloaded until opened (AddOns list shows it as load on demand), then loads with no errors.
 - [ ] With the disenchant module disabled, the core still works.
+- [ ] `/fs selftest` lists core version, API 1, character key, modules, and with TSM installed the Forever price source names (DBMarket, DBRegionSaleRate, ...). Paste the report into the result notes.
 - [ ] No `ADDON_ACTION_BLOCKED` / `ADDON_ACTION_FORBIDDEN` in chat or the error log for the whole session.
 
 ## 1. ToS: one press, one buy
 - [ ] One key press buys at most one auction. Holding the key or pressing during a pending buy does nothing extra.
+- [ ] Commodity buy: one press starts and confirms at most one purchase; a quote above the ceiling or the remaining cap is cancelled with a reason; no quote within 2 s cancels.
 - [ ] Nothing is bought when no key is pressed (wait 60 s with the AH open).
 
 ## 2. Session caps
