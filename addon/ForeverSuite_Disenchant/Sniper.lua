@@ -10,6 +10,7 @@ Sniper.OWNER = "Disenchant"
 Sniper.ROUND_EVERY = 60     -- s between browse rounds over the green bands
 Sniper.REFRESH_EVERY = 15   -- s between item searches for the items behind the top deals (deals live 30 s)
 Sniper.REFRESH_TOP = 3      -- how many top deals' items are kept fresh
+Sniper.MAX_ITEM_SEARCHES = 20 -- per round, best margin first, so material price searches are never crowded out
 Sniper.FIRST_ROUND = 20     -- s after the AH opens: the first material prices are in by then (24 x ~0.7 s)
 Sniper.REQ_LEVEL_GAP = 8    -- browse by required level = item level - 8 (Salvager's measured rule of thumb)
 Sniper.DEFAULTS = { goldCap = 3000000, itemCap = 200 } -- 300g and 200 items per session until LO changes them
@@ -18,6 +19,8 @@ local FS
 local book = Deals.NewBook()
 local pending = {}          -- auctionID -> deal clicked and on its way
 local ticker, refresher
+local ahOpen = false        -- a Start scheduled before the AH closed must not launch the tickers (Warden, #14)
+local roundSearches = 0
 local listeners = {}
 local candOf = {}           -- itemID .. ":" .. ilvl -> the candidate behind a booked deal
 
@@ -103,6 +106,7 @@ end
 
 --- One round: a browse per green band; keys under the cap get an item search.
 function Sniper.Round()
+  roundSearches = 0
   for i, row in ipairs(Data.GREEN) do
     local low = (i == 1) and 1 or (Data.GREEN[i - 1].up + 1)
     FS.AH:Request({
@@ -112,14 +116,19 @@ function Sniper.Round()
         for _, id in ipairs(waiting) do
           if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
         end
-        for _, cand in ipairs(cands) do searchItems(cand) end
+        table.sort(cands, function(a, b) return a.minPrice / a.cap < b.minPrice / b.cap end)
+        for _, cand in ipairs(cands) do
+          if roundSearches >= Sniper.MAX_ITEM_SEARCHES then break end
+          roundSearches = roundSearches + 1
+          searchItems(cand)
+        end
       end,
     })
   end
 end
 
 function Sniper.Start()
-  if ticker then return end
+  if ticker or not ahOpen then return end
   Sniper.Round()
   ticker = C_Timer.NewTicker(Sniper.ROUND_EVERY, Sniper.Round)
   refresher = C_Timer.NewTicker(Sniper.REFRESH_EVERY, Sniper.Refresh)
@@ -194,7 +203,16 @@ end
 function Sniper.Init(fs)
   FS = fs
   FS.Bus:On("FS_AH_BUY", "Disenchant:sniper", onBuyEvent)
-  FS.Bus:On("AUCTION_HOUSE_SHOW", "Disenchant:sniper", function() C_Timer.After(Sniper.FIRST_ROUND, Sniper.Start) end)
-  FS.Bus:On("AUCTION_HOUSE_CLOSED", "Disenchant:sniper", Sniper.Stop)
-  if AuctionHouseFrame and AuctionHouseFrame:IsShown() then C_Timer.After(Sniper.FIRST_ROUND, Sniper.Start) end
+  FS.Bus:On("AUCTION_HOUSE_SHOW", "Disenchant:sniper", function()
+    ahOpen = true
+    C_Timer.After(Sniper.FIRST_ROUND, Sniper.Start)
+  end)
+  FS.Bus:On("AUCTION_HOUSE_CLOSED", "Disenchant:sniper", function()
+    ahOpen = false
+    Sniper.Stop()
+  end)
+  if AuctionHouseFrame and AuctionHouseFrame:IsShown() then
+    ahOpen = true
+    C_Timer.After(Sniper.FIRST_ROUND, Sniper.Start)
+  end
 end

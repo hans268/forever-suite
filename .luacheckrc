@@ -25,5 +25,9 @@ globals = { "ForeverSuite", "ForeverSuite_DB", "SLASH_FOREVERSUITE1", "SLASH_FOR
 -- Modules must not add globals beyond their own SavedVariables.
 files["addon/ForeverSuite_Disenchant/**"] = {
   globals = { "ForeverDE_Log" },              -- SavedVariables owned by the Disenchant module
-  read_globals = { "ForeverSuite", "ForeverDE_Data" }, -- ForeverDE_Data comes from the generated, git-ignored ForeverSuite_Data addon
+  read_globals = { "ForeverSuite", "ForeverDE_Data", -- ForeverDE_Data comes from the generated, git-ignored ForeverSuite_Data addon
+    -- Disenchant button and mailbox (Retail API on Forever)
+    "C_Container", "IsShiftKeyDown", "GetNumLootItems", "GetLootSlotLink", "GetLootSlotInfo",
+    "GetInboxNumItems", "GetInboxHeaderInfo", "GetInboxInvoiceInfo", "GetInboxItem", "TakeInboxItem", "MailFrame",
+  },
 }

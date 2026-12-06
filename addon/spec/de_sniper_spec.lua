@@ -159,6 +159,20 @@ describe("Disenchant sniper", function()
     assert.equal(77, ns.Sniper.Book():Top(GetTime()).auctionID)
   end)
 
+  it("asks for a second click before Start session resets a session with purchases", function()
+    SlashCmdList.FOREVERSUITE("de session 1 5")
+    client.named.ForeverDE_BuyTop:Click()
+    client.fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 77)
+    local id = ForeverSuite.AH:Session().id
+    client.named.ForeverDE_StartSession:Click()
+    assert.equal(id, ForeverSuite.AH:Session().id)
+    assert.equal(1, ForeverSuite.AH:Session().items)
+    client.now = client.now + 1
+    client.named.ForeverDE_StartSession:Click()
+    assert.equal(id + 1, ForeverSuite.AH:Session().id)
+    assert.equal(0, ForeverSuite.AH:Session().items)
+  end)
+
   it("drops every deal when the AH closes", function()
     client.fire("AUCTION_HOUSE_CLOSED")
     assert.is_nil(ns.Sniper.Book():Top(GetTime()))
@@ -177,5 +191,20 @@ describe("liveScans retention", function()
       log.liveScans[4].itemID, log.liveScans[5].itemID })
     assert.equal(3, ns.PruneScans(log, now, 14, 2))
     assert.same({ 9, 10 }, { log.liveScans[1].itemID, log.liveScans[2].itemID })
+  end)
+end)
+
+describe("Disenchant sniper start", function()
+  after_each(D.stop)
+
+  it("does not start searching if the AH closed before the first round", function()
+    local _, client = D.start({ ahOpen = true })
+    client.fire("AUCTION_HOUSE_SHOW")
+    SlashCmdList.FOREVERSUITE("de")
+    client.fire("AUCTION_HOUSE_CLOSED")
+    local n = #client.ah.calls
+    for _ = 1, 100 do client.tick(1) end
+    for i = n + 1, #client.ah.calls do assert.not_equal("SendBrowseQuery", client.ah.calls[i][1]) end
+    assert.equal(n, #client.ah.calls)
   end)
 end)
