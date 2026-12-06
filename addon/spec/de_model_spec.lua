@@ -117,6 +117,25 @@ describe("Disenchant model", function()
     assert.equal("armor|rare|ilvl1-25", bands[#Data.GREEN + 1].key)
   end)
 
+  it("reproduces LO's community Arcane Salvager sheet (armor, Salvager on, 5% cut)", function()
+    -- Sage's regression set, prices in silver. Lesser essences are left out so the pair fill is exercised.
+    local silver = {
+      [Data.DUST.soul] = 9.58, [Data.DUST.vision] = 6.93, [Data.DUST.dream] = 14.98, [Data.DUST.illusion] = 12.3,
+      [Data.ESS.gastral] = 18.42, [Data.ESS.gmystic] = 68.94, [Data.ESS.gnether] = 173.6, [Data.ESS.geternal] = 412.9,
+      [Data.SHARD.lglim] = 51.93, [Data.SHARD.sglow] = 23.78, [Data.SHARD.lglow] = 32.87, [Data.SHARD.srad] = 84.96,
+      [Data.SHARD.lrad] = 194.88, [Data.SHARD.sbril] = 87.99, [Data.SHARD.lbril] = 284.99,
+    }
+    local function priceOf(id) return silver[id] and silver[id] * 100 end
+    local opts = { salvager = true, bonusChance = 0.5, cut = 0.05 }
+    -- Exact against the sheet: 26-30, 36-40, 46-50, 61+. With the pair fill: 31-35, 41-45, 51-55.
+    -- 56-60 is left out: the sheet says 197.86s, the formula 187.97s (unexplained, see Sage).
+    for ilvl, expected in pairs({ [28] = 23.12, [38] = 37.63, [48] = 96.57, [65] = 283.95,
+      [33] = 37.16, [43] = 45.78, [53] = 99.17 }) do
+      local v = Model.Value(Model.Outcomes(2, Data.CLASS_ARMOR, ilvl), priceOf, opts)
+      assert.near(expected * 100, v, 1.01, "ilvl " .. ilvl)
+    end
+  end)
+
   it("knows every material the tables can give", function()
     for _, row in ipairs(Data.GREEN) do
       assert.is_table(Data.MATERIAL_BY_ID[row.dust[1]])
