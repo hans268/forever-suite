@@ -1,0 +1,65 @@
+name: CI
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled, ready_for_review]
+  push:
+    branches: [main]
+
+jobs:
+  pr-rules:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: PR title is a Conventional Commit
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: python3 tools/check_pr_title.py "$TITLE"
+      - name: Persona matches branch, commits, label and description
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          printf '%s' "$BODY" > "$RUNNER_TEMP/pr_body.txt"
+          python3 tools/check_persona.py "$HEAD_REF" "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" "$LABELS" "$RUNNER_TEMP/pr_body.txt"
+      - name: Changelog updated
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'skip-changelog') }}
+        run: |
+          git diff --name-only origin/${{ github.base_ref }}...HEAD | grep -qx CHANGELOG.md \
+            || { echo "Add a line under [Unreleased] in CHANGELOG.md, or label the PR skip-changelog"; exit 1; }
+
+  addon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leafo/gh-actions-lua@v10
+        with:
+          luaVersion: "5.1"
+      - uses: leafo/gh-actions-luarocks@v4
+      - run: luarocks install luacheck && luarocks install busted
+      - name: Lint
+        run: luacheck addon
+      - name: TOC interface check
+        run: python3 tools/check_toc.py addon
+      - name: Buy calls only in the AH choke point
+        run: python3 tools/check_buy_calls.py addon
+      - name: Specs
+        run: if [ -d addon/spec ]; then busted addon/spec; else echo "no specs yet"; fi
+
+  app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff pytest
+      - run: ruff check app tools
+      - name: App tests
+        if: hashFiles('app/pyproject.toml') != ''
+        run: |
+          pip install -e app
+          pytest app/tests

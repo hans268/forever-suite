@@ -1,0 +1,25 @@
+# Applied once with tools/sync_labels.sh (gh api). Colours are hex without '#'.
+- {name: "type:bug", color: "d73a4a"}
+- {name: "type:feature", color: "a2eeef"}
+- {name: "type:chore", color: "cfd3d7"}
+- {name: "type:release", color: "5319e7"}
+- {name: "area:core", color: "0e8a16"}
+- {name: "area:disenchant", color: "0e8a16"}
+- {name: "area:planner", color: "0e8a16"}
+- {name: "area:app", color: "0e8a16"}
+- {name: "area:ci", color: "0e8a16"}
+- {name: "prio:high", color: "b60205"}
+- {name: "prio:normal", color: "fbca04"}
+- {name: "prio:low", color: "c5def5"}
+- {name: "tos-sensitive", color: "b60205"}
+- {name: "breaking", color: "000000"}
+- {name: "skip-changelog", color: "ededed"}
+- {name: "needs-lo", color: "f9d0c4"}
+- {name: "persona:keel", color: "1d76db"}
+- {name: "persona:rook", color: "1d76db"}
+- {name: "persona:ledger", color: "1d76db"}
+- {name: "persona:sage", color: "1d76db"}
+- {name: "persona:warden", color: "1d76db"}
+- {name: "persona:forge", color: "1d76db"}
+- {name: "persona:tally", color: "1d76db"}
+- {name: "persona:lo", color: "1d76db"}

@@ -1,0 +1,35 @@
+# In-game test checklist (WoW Forever, Interface 16001)
+
+Label each client fact we rely on: [Seen] in game, [Code] from Blizzard's UI source (Gethe/wow-ui-source, branch forever), [Outside] from guides, [Unknown].
+
+Run with LO before each release. Test on cheap items first. Keep `/console scriptErrors 1` on.
+
+## 0. Load
+- [ ] Core loads with no Lua errors; version shows in `/fsuite`.
+- [ ] The disenchant module stays unloaded until opened (AddOns list shows it as load on demand), then loads with no errors.
+- [ ] With the disenchant module disabled, the core still works.
+- [ ] No `ADDON_ACTION_BLOCKED` / `ADDON_ACTION_FORBIDDEN` in chat or the error log for the whole session.
+
+## 1. ToS: one press, one buy
+- [ ] One key press buys at most one auction. Holding the key or pressing during a pending buy does nothing extra.
+- [ ] Nothing is bought when no key is pressed (wait 60 s with the AH open).
+
+## 2. Session caps
+- [ ] Starting a session shows gold cap and item cap on screen.
+- [ ] Set gold cap low (e.g. 1g): buying stops exactly at the cap, with a clear message.
+- [ ] Set item cap low (e.g. 3): the 4th press buys nothing.
+- [ ] Caps do not reset on a timer, /reload or relog mid-session; they reset only when a new session is started.
+
+## 3. Prices
+- [ ] Data age is shown; stale data (> 3 h) shows a warning.
+- [ ] A deal shown matches a manual check of the AH price for 3 random items.
+
+## 3b. AH watchdog
+- [ ] After a long session (100+ searches), AH searches still answer. If the throttle never frees up (IsThrottledMessageSystemReady stays false), note it: only a full client restart fixes it, so the addon must stop and say so rather than retry.
+
+## 4. Ledger
+- [ ] Each buy is logged with item, price and time; totals match gold spent.
+- [ ] After /reload the SavedVariables file holds the session (the app reads it with the game closed).
+
+## Result
+Version: ____  Date: ____  Passed: yes / no  Notes:

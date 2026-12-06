@@ -1,0 +1,9 @@
+# Changelog
+
+All notable changes are listed here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Versions follow [SemVer](https://semver.org/) and stay at 0.x until the first in-game test with LO passes.
+
+## [Unreleased]
+### Added
+- Suite layout: core `ForeverSuite` + LoadOnDemand `ForeverSuite_Disenchant`.
+- PR template with ToS check, CI (luacheck, TOC check, busted, ruff, pytest), in-game test checklist.
