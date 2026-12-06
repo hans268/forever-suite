@@ -2,7 +2,9 @@
 --   "ok"       TSM returned a number (copper for price sources)
 --   "novalue"  TSM is loaded but has no value for this item and source
 --   "absent"   TSM is not installed or its API is not ready
---   "error"    the call failed inside pcall, or the item could not be read; details go to the debug log
+--   "error"    the call failed inside pcall, or the item could not be read; details go to the debug log.
+--              In the first seconds after login TSM can be loaded but not ready and errors: that is normal,
+--              so show it as "TSM loading", not as a fault. Errors are cached only 30 s.
 -- TSM values are TSM data (hours old at best), never live AH prices.
 local _, ns = ...
 local FS = ns.FS
@@ -34,6 +36,8 @@ local function toItemString(item)
         return s
       end
     end
+    -- Fallback on purpose: base item only, suffix and bonus IDs dropped. That is the right key for
+    -- disenchant values, which do not depend on the suffix. Do not "fix" it to keep the suffix.
     local id = item:match("item:(%d+)")
     return id and ("i:" .. id) or nil
   end
