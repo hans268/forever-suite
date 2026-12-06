@@ -91,11 +91,19 @@ describe("Disenchant model", function()
       assert.is_true(filled)
     end)
 
-    it("gives no value, and names the materials, when a price is missing", function()
-      prices[Data.SHARD.sglim] = nil
+    it("gives no value, and names the material, when a dust or essence price is missing", function()
+      prices[Data.DUST.strange] = nil
       local v, _, missing = Model.Value(Model.Outcomes(2, Data.CLASS_ARMOR, 22), priceOf)
       assert.is_nil(v)
+      assert.same({ Data.DUST.strange }, missing)
+    end)
+
+    it("counts a missing shard as 0 and marks the value partial", function()
+      prices[Data.SHARD.sglim] = nil
+      local v, _, missing, partial = Model.Value(Model.Outcomes(2, Data.CLASS_ARMOR, 22), priceOf, { salvager = false })
+      assert.near((375 + 225) * 0.95, v, 1e-9)
       assert.same({ Data.SHARD.sglim }, missing)
+      assert.is_true(partial)
     end)
   end)
 

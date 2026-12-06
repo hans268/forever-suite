@@ -37,6 +37,10 @@ Run with LO before each release. Test on cheap items first. Keep `/console scrip
 - [ ] `/fs de` loads the module (AddOns list shows it loaded) and prints its help.
 - [ ] With TSM: `/fs de bands` and `/fs de bands weapon` list every band with a value and a buy cap, labelled TSM / not live. Compare 3 armor bands with the community Arcane Salvager sheet using the same material prices: within ~5%.
 - [ ] After /reload, `WTF/Account/<account>/SavedVariables/ForeverSuite_Disenchant.lua` exists with `ForeverDE_Log` and `schemaVersion = 1`.
+- [ ] Open the AH: within ~30 s `/fs de prices` lists every material with its lowest price and an age under 60 s; ages stay under ~60 s while the AH is open. `/fs selftest` shows the queue under 80 sends per minute.
+- [ ] `/fs de bands` now says "live AH prices, with Arcane Salvager". Spot-check one material's lowest price against the AH's own list.
+- [ ] Close the AH: no more searches (selftest's 60 s count falls to 0 within a minute).
+- [ ] Facts to confirm from the log, all [Outside] until seen: the Classic disenchant table by item level; green weapons ilvl 21-30 give Greater Magic Essence; blues ilvl <= 20 give one shard; Arcane Salvager adds +1 dust/essence about 50% of the time; materials are commodities (one price list per item).
 
 ## Result
 Version: ____  Date: ____  Passed: yes / no  Notes:
