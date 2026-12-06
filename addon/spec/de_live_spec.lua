@@ -1,20 +1,7 @@
 -- Disenchant module: live material prices through the core AH queue.
 local H = dofile("addon/spec/helper.lua")
 
-local MOD = "addon/ForeverSuite_Disenchant/"
-
-local function deAddon()
-  local ns = {}
-  return {
-    name = "ForeverSuite_Disenchant", lod = true, loaded = false, ns = ns,
-    meta = { ["X-FS-LoadOn"] = "aura:1283701, event:MAIL_SHOW, slash:de" },
-    onLoad = function()
-      for line in io.lines(MOD .. "ForeverSuite_Disenchant.toc") do
-        if line ~= "" and not line:find("^#") then assert(loadfile(MOD .. line))("ForeverSuite_Disenchant", ns) end
-      end
-    end,
-  }
-end
+local D = dofile("addon/spec/de_helper.lua")
 
 describe("Disenchant live prices", function()
   local client, ns, answered
@@ -41,14 +28,9 @@ describe("Disenchant live prices", function()
   end
 
   before_each(function()
-    local de = deAddon()
-    _G.ForeverDE_Log = nil
-    _G.AuctionHouseFrame = { IsShown = function() return true end }
     local _
-    _, client = H.loadCore({ addons = { de } })
-    ns = de.ns
+    _, client, ns = D.start({ ahOpen = true })
     answered = 0
-    H.login(client)
     client.fire("AUCTION_HOUSE_SHOW")
     SlashCmdList.FOREVERSUITE("de") -- loads the module with the AH already open
     local Data = ns.Data
@@ -63,10 +45,7 @@ describe("Disenchant live prices", function()
     }
   end)
 
-  after_each(function()
-    _G.AuctionHouseFrame = nil
-    _G.ForeverDE_Log = nil
-  end)
+  after_each(D.stop)
 
   it("searches every material once, then refreshes instead of searching again", function()
     answerAll()

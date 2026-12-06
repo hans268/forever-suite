@@ -5,6 +5,7 @@ Versions follow [SemVer](https://semver.org/) and stay at 0.x until the first in
 
 ## [Unreleased]
 ### Added
+- Disenchant sniper: browses green armor and weapons per band every 60 s, item-searches keys under the live buy cap, keeps a deal book (30 s life, top 3 refreshed every 15 s), sniper panel beside the AH with session line and Buy top deal (core buy button: one purchase per click, session gold/item caps), `/fs de session [gold] [items]`, `/fs de deals`; purchases, sessions and item info logged for Ledger; `liveScans` trimmed to 14 days / 20k rows at load.
 - Disenchant live material prices: every material searched through the AH queue on open and every 45 s, unit value = min(depth price at one session's output per material kind (dust 300, essence 80, shard 10), TSM DBMarket), thin markets flagged (x0.9 without TSM) x sell ratio x soldPerDay haircut, stale after 60 s, `liveScans` log rows, `/fs de prices`; bands priced live and labelled with the Salvager assumption; a missing shard price counts as 0 ("partial").
 - Disenchant module skeleton: `ForeverSuite_Disenchant` TOC (load with the AH, on the Salvager buff, at a mailbox or on `/fs de`), versioned `ForeverDE_Log` (Ledger contract), disenchant table and value model (Salvager bonus, AH cut, buy cap = value -8% and >= 2s profit), `/fs de bands` priced from TSM as a check against the community sheet.
 - Suite layout: core `ForeverSuite` + LoadOnDemand `ForeverSuite_Disenchant`.

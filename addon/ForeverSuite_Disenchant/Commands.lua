@@ -85,8 +85,17 @@ function Commands.Run(FS, rest)
     printBands(FS, (arg or ""):lower())
   elseif cmd == "prices" then
     printPrices(FS)
+  elseif cmd == "session" then
+    -- /fs de session [gold] [items]: starts a sniping session (the only way the caps reset).
+    local gold, items = arg:match("^(%d*)%s*(%d*)")
+    local id = ns.Sniper.StartSession(tonumber(gold) and tonumber(gold) * 10000 or nil, tonumber(items))
+    FS.Log:Print(("Sniping session %d started. %s"):format(id, ns.UI.SessionLine()))
+  elseif cmd == "deals" then
+    FS.Log:Print(ns.UI.SessionLine())
+    FS.Log:Print(ns.UI.DealLine())
   else
     FS.Log:Print("Disenchant: /fs de bands [armor|weapon] - value and buy cap per item level band;"
-      .. " /fs de prices - live material prices.")
+      .. " /fs de prices - live material prices; /fs de session [gold] [items] - start a sniping session;"
+      .. " /fs de deals - top deal. Bind a macro \"/click ForeverDE_BuyTop\" to buy the top deal, one per press.")
   end
 end

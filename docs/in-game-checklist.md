@@ -42,5 +42,13 @@ Run with LO before each release. Test on cheap items first. Keep `/console scrip
 - [ ] Close the AH: no more searches (selftest's 60 s count falls to 0 within a minute).
 - [ ] Facts to confirm from the log, all [Outside] until seen: the Classic disenchant table by item level; green weapons ilvl 21-30 give Greater Magic Essence; blues ilvl <= 20 give one shard; Arcane Salvager adds +1 dust/essence about 50% of the time; materials are commodities (one price list per item).
 
+## 6. Disenchant sniper
+- [ ] Opening the AH shows the sniper panel to the right of it: session line, top deal, live price line ("with Arcane Salvager").
+- [ ] About 20 s after opening, greens under their cap show as the top deal; compare one deal's item level and price with the AH's own list.
+- [ ] Without a session, Buy top deal buys nothing and says "start a sniping session first".
+- [ ] `/fs de session 1 3` (1g, 3 items) or Start session: each press of the button (or a key bound to a macro `/click ForeverDE_BuyTop`) buys at most one green; the 4th item or going over 1g is refused with the reason.
+- [ ] Each bought green appears in `ForeverDE_Log.purchases` after /reload, with the session id, item level and price; `sessions` holds the session with its caps.
+- [ ] Browse by required level (item level - 8) finds greens of the right bands [Outside]; note any band it misses.
+
 ## Result
 Version: ____  Date: ____  Passed: yes / no  Notes:
