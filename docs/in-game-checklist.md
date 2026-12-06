@@ -33,5 +33,10 @@ Run with LO before each release. Test on cheap items first. Keep `/console scrip
 - [ ] Each buy is logged with item, price and time; totals match gold spent.
 - [ ] After /reload the SavedVariables file holds the session (the app reads it with the game closed).
 
+## 5. Disenchant model
+- [ ] `/fs de` loads the module (AddOns list shows it loaded) and prints its help.
+- [ ] With TSM: `/fs de bands` and `/fs de bands weapon` list every band with a value and a buy cap, labelled TSM / not live. Compare 3 armor bands with the community Arcane Salvager sheet using the same material prices: within ~5%.
+- [ ] After /reload, `WTF/Account/<account>/SavedVariables/ForeverSuite_Disenchant.lua` exists with `ForeverDE_Log` and `schemaVersion = 1`.
+
 ## Result
 Version: ____  Date: ____  Passed: yes / no  Notes:

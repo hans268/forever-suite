@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: Forever Suite - Disenchant
+## Notes: Disenchant profit: live material prices, buy caps per item level band, one-press buying, disenchant button.
+## Author: forever-suite
+## Version: 0.1.0
+## Dependencies: ForeverSuite
+## LoadOnDemand: 1
+## LoadWith: Blizzard_AuctionHouseUI
+## SavedVariables: ForeverDE_Log
+## X-FS-LoadOn: aura:1283701, event:MAIL_SHOW, slash:de
+
+Data.lua
+Model.lua
+Init.lua

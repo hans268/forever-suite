@@ -2,7 +2,7 @@
 
 ## Salvager
 
-`addon/ForeverSuite/Core/QueueCore.lua` and `addon/ForeverSuite/Core/AH.lua` are ported from Salvager's `Queue.lua` (https://github.com/rojosinalma/salvager, commit ad359f3), under this license:
+`addon/ForeverSuite/Core/QueueCore.lua` and `addon/ForeverSuite/Core/AH.lua` are ported from Salvager's `Queue.lua`, and `addon/ForeverSuite_Disenchant/Data.lua` and `Model.lua` (the disenchant table and `Outcomes`) from its `Data.lua` and `Model.lua` (https://github.com/rojosinalma/salvager, commit ad359f3), under this license:
 
 ```
 MIT License
