@@ -48,7 +48,20 @@ Run with LO before each release. Test on cheap items first. Keep `/console scrip
 - [ ] Without a session, Buy top deal buys nothing and says "start a sniping session first".
 - [ ] `/fs de session 1 3` (1g, 3 items) or Start session: each press of the button (or a key bound to a macro `/click ForeverDE_BuyTop`) buys at most one green; the 4th item or going over 1g is refused with the reason.
 - [ ] Each bought green appears in `ForeverDE_Log.purchases` after /reload, with the session id, item level and price; `sessions` holds the session with its caps.
+- [ ] During a session with purchases, one click on Start session does NOT reset the caps (it asks for a second click within 3 s); the second click starts a new session.
+- [ ] Close the AH within 20 s of opening it: no searches go out afterwards (selftest's 60 s count falls to 0).
 - [ ] Browse by required level (item level - 8) finds greens of the right bands [Outside]; note any band it misses.
+
+## 7. Disenchant button and mail
+- [ ] At a mailbox, Open AH mail (under the mail window) takes the items of won auctions only, one every 0.4 s; player letters and sale invoices stay; it stops and says so when bags are full.
+- [ ] Without the Arcane Salvager buff the Disenchant button is grey and says "No Arcane Salvager buff"; clicking it casts nothing.
+- [ ] With the buff it shows "Disenchant (N left)" and the buff's time left matches the buff tooltip [Outside: aura 1283701 readable].
+- [ ] Spam-click fast: exactly one item is disenchanted per cast, never a second cast while casting or while the loot window is open; with Auto Loot on it moves to the next green by itself.
+- [ ] It never targets soulbound gear, blues (unless turned on), or items on the ignore list.
+- [ ] Open AH mail with an item that cannot be taken (e.g. a unique item you already carry): it stops within about 2 s with "could not be taken" or the game's error, and does not retry it.
+- [ ] Cast Disenchant from the spellbook on some item: no `deResults` row is logged for it, and the button's next click still disenchants its own target.
+- [ ] After /reload, `ForeverDE_Log.deResults` has one row per material looted, with the source item and Salvager on/off.
+- [ ] No ADDON_ACTION_BLOCKED in `/fs selftest` after a full disenchanting session, including entering combat once.
 
 ## Result
 Version: ____  Date: ____  Passed: yes / no  Notes:

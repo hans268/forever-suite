@@ -16,5 +16,7 @@ Deals.lua
 Live.lua
 Sniper.lua
 UI.lua
+Disenchanter.lua
+Mail.lua
 Commands.lua
 Init.lua

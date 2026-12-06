@@ -4,6 +4,7 @@ local _, ns = ...
 
 local UI = {}
 ns.UI = UI
+UI.CONFIRM_WINDOW = 3
 
 local FS, frame, sessionText, dealText, priceText
 
@@ -71,7 +72,22 @@ function UI.Create()
   start:SetSize(120, 24)
   start:SetPoint("BOTTOMLEFT", 10, 10)
   start:SetText("Start session")
-  start:SetScript("OnClick", function() ns.Sniper.StartSession() end)
+  -- Start resets the caps, and it sits next to Buy: with spending in the running session, a second click within
+  -- CONFIRM_WINDOW seconds is needed (Warden, #14).
+  local armedAt
+  start:SetScript("OnClick", function(self)
+    local s = FS.AH:Session()
+    local busy = s.id and ((s.spentCopper or 0) > 0 or (s.items or 0) > 0 or (s.pendingItems or 0) > 0)
+    if busy and not (armedAt and GetTime() - armedAt <= UI.CONFIRM_WINDOW) then
+      armedAt = GetTime()
+      self:SetText("Click again: reset")
+      FS.Log:Print("A session is running with purchases. Click Start session again within 3 s to reset the caps.")
+      return
+    end
+    armedAt = nil
+    self:SetText("Start session")
+    ns.Sniper.StartSession()
+  end)
 
   local buy = ns.Sniper.CreateBuyButton(frame)
   buy:SetSize(130, 24)

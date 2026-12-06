@@ -26,7 +26,7 @@ function Deals.Candidates(rows, infoOf, capOf)
       local cap = capOf(info.classID, info.quality, ilvl)
       if cap and cap > 0 and type(r.minPrice) == "number" and r.minPrice <= cap then
         out[#out + 1] = { itemKey = r.itemKey, itemID = r.itemID, ilvl = ilvl, quality = info.quality,
-          classID = info.classID, cap = cap }
+          classID = info.classID, cap = cap, minPrice = r.minPrice }
       end
     end
   end
