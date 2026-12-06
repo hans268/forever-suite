@@ -12,6 +12,7 @@ ns.DB_SPEC = {
     chars = {},       -- charKey -> module -> data (cross-character store)
     cache = { commodity = {} }, -- itemID -> true/false, stable once seen at the AH
     diag = { lines = {}, next = 1 },
+    ahSession = {}, -- session caps for auction purchases (AH.lua)
   },
   migrations = {},
 }

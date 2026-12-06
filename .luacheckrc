@@ -10,7 +10,7 @@ read_globals = {
   -- Core
   "CreateFrame", "C_Timer", "GetTime", "time", "date", "hooksecurefunc",
   "UIParent", "GameTooltip", "DEFAULT_CHAT_FRAME",
-  "geterrorhandler", "InCombatLockdown", "UnitName", "UnitFactionGroup", "C_UnitAuras",
+  "geterrorhandler", "GetMoney", "InCombatLockdown", "UnitName", "UnitFactionGroup", "C_UnitAuras",
   "GetItemInfo", "GetCoinTextureString", "C_Item",
   -- Auction house (Retail API, Forever)
   "C_AuctionHouse", "Enum", "AuctionHouseFrame",
