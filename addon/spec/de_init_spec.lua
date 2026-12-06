@@ -1,38 +1,15 @@
 -- Disenchant module: loading through the core, saved log, /fs de.
 local H = dofile("addon/spec/helper.lua")
 
+local D = dofile("addon/spec/de_helper.lua")
 local MOD = "addon/ForeverSuite_Disenchant/"
 
-local function tocFiles()
-  local files = {}
-  for line in io.lines(MOD .. "ForeverSuite_Disenchant.toc") do
-    if line ~= "" and not line:find("^#") then files[#files + 1] = MOD .. line:gsub("\\", "/") end
-  end
-  return files
-end
-
-local function deAddon()
-  local ns = {}
-  return {
-    name = "ForeverSuite_Disenchant", lod = true, loaded = false, ns = ns,
-    meta = { ["X-FS-LoadOn"] = "aura:1283701, event:MAIL_SHOW, slash:de" },
-    onLoad = function()
-      for _, path in ipairs(tocFiles()) do assert(loadfile(path))("ForeverSuite_Disenchant", ns) end
-    end,
-  }
-end
-
 local function start(opts)
-  opts = opts or {}
-  local de = deAddon()
-  _G.ForeverDE_Log = opts.savedLog
-  local coreNs, client = H.loadCore({ addons = { de }, tsm = opts.tsm })
-  H.login(client)
-  return coreNs, client, de.ns
+  return D.start(opts)
 end
 
 describe("Disenchant module", function()
-  after_each(function() _G.ForeverDE_Log = nil end)
+  after_each(D.stop)
 
   it("lists its files in the TOC with the agreed name, triggers and saved log", function()
     local toc = io.open(MOD .. "ForeverSuite_Disenchant.toc"):read("*a")
