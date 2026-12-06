@@ -1,0 +1,34 @@
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+secrets.*
+
+# WoW client data: character names, gold, logs never enter git
+WTF/
+SavedVariables/
+*.lua.bak
+*.lua.old
+
+# Generated locally by the companion app
+addon/ForeverSuite_Data/
+
+# App
+app/.venv/
+.venv/
+__pycache__/
+*.pyc
+*.sqlite
+*.sqlite3
+*.db
+dist/
+build/
+*.egg-info/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
