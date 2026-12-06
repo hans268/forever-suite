@@ -65,7 +65,7 @@ function Live.Stop()
   FS.AH:CancelOwner(Live.OWNER)
 end
 
---- Unit value for the caps (nil when there is no fresh live price), with why.
+--- Unit value for the caps (nil when there is no fresh live price), with why and the thin-market flag.
 function Live.UnitValue(id)
   local tsm = {}
   local market, ms = FS.TSM:Value("DBMarket", id)
@@ -73,8 +73,10 @@ function Live.UnitValue(id)
   local spd, ss = FS.TSM:Rate("DBRegionSoldPerDay", id)
   if ss == "ok" then tsm.soldPerDay = spd end
   local get = function(key) return FS.Settings:Get("Disenchant", key) end
-  return Prices.UnitValue(id, entries[id], GetTime(), tsm,
-    { depthUnits = get("depthUnits"), maxAge = get("maxAge"), haircutFloor = get("haircutFloor") })
+  local m = Data.MATERIAL_BY_ID[id]
+  return Prices.UnitValue(id, entries[id], GetTime(), tsm, {
+    units = Prices.OutputUnits(m and m.kind, get("depthUnits")), maxAge = get("maxAge"),
+    haircutFloor = get("haircutFloor"), thinFactor = get("thinFactor") })
 end
 
 function Live.Init(fs)

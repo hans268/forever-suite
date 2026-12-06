@@ -68,10 +68,10 @@ local function printPrices(FS)
   FS.Log:Print("Material prices (live, this session):")
   for _, m in ipairs(Data.MATERIALS) do
     local e = ns.Live.Entry(m.id)
-    local value, why = ns.Live.UnitValue(m.id)
+    local value, why, thin = ns.Live.UnitValue(m.id)
     if e then
-      FS.Log:Print(("  %s: lowest %s, value %s, %ds old"):format(m.name, money(Prices.MinPrice(e.rows)),
-        value and money(value) or WHY[why] or why, math.floor(now - e.at)))
+      FS.Log:Print(("  %s: lowest %s, value %s%s, %ds old"):format(m.name, money(Prices.MinPrice(e.rows)),
+        value and money(value) or WHY[why] or why, thin and " (thin market)" or "", math.floor(now - e.at)))
     else
       FS.Log:Print(("  %s: %s"):format(m.name, WHY.noLive))
     end

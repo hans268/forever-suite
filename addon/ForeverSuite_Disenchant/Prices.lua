@@ -9,7 +9,11 @@ local Prices = {}
 ns.Prices = Prices
 
 Prices.DEFAULTS = {
-  depthUnits = 100,     -- units of a material one session puts up for sale (about 200 greens' worth of one mat)
+  -- Units of one material a ~200-item session puts up for sale, per kind (Sage: about 1.5 dust, 0.4 essence and
+  -- 0.05 shard per armor green). Used for the depth price and the sales haircut. Later: derived from the session's
+  -- item cap and the bands that drop the material.
+  depthUnits = { dust = 300, essence = 80, shard = 10, crystal = 2 },
+  thinFactor = 0.9,     -- a thin market (under half the wanted units listed) with no TSM value to cap it
   maxAge = 60,          -- s: a live price older than this is stale and is not used for a cap
   haircutFloor = 0.85,  -- the sales haircut never cuts deeper than this
 }
@@ -25,7 +29,7 @@ function Prices.DepthPrice(rows, units)
   end
   if #list == 0 then return nil, 0 end
   table.sort(list, function(a, b) return a.unitPrice < b.unitPrice end)
-  local want = math.max(1, units or Prices.DEFAULTS.depthUnits)
+  local want = math.max(1, units or 1)
   local got, cost = 0, 0
   for _, r in ipairs(list) do
     local take = math.min(r.quantity, want - got)
@@ -65,19 +69,28 @@ function Prices.Haircut(outputUnits, soldPerDay, floor)
   return math.max(floor or Prices.DEFAULTS.haircutFloor, soldPerDay / outputUnits)
 end
 
+--- The session output in units for a material kind ("dust", "essence", "shard", "crystal").
+function Prices.OutputUnits(kind, depthUnits)
+  local t = type(depthUnits) == "table" and depthUnits or Prices.DEFAULTS.depthUnits
+  return t[kind] or Prices.DEFAULTS.depthUnits[kind] or 10
+end
+
 --- One material's unit value for the caps.
 --- @param entry table|nil { rows, at } from the live scan
 --- @param tsm table { market = DBMarket or nil, soldPerDay = DBRegionSoldPerDay or nil }
---- @return number|nil value, string why ("ok" | "noLive" | "stale" | "empty")
+--- @param opts table { units (session output of this material), maxAge, haircutFloor, thinFactor }
+--- @return number|nil value, string why ("ok" | "noLive" | "stale" | "empty"), boolean thin
 function Prices.UnitValue(id, entry, now, tsm, opts)
   opts = opts or {}
-  if not entry then return nil, "noLive" end
-  if now - entry.at > (opts.maxAge or Prices.DEFAULTS.maxAge) then return nil, "stale" end
-  local units = opts.depthUnits or Prices.DEFAULTS.depthUnits
-  local depth = Prices.DepthPrice(entry.rows, units)
-  if not depth then return nil, "empty" end
+  if not entry then return nil, "noLive", false end
+  if now - entry.at > (opts.maxAge or Prices.DEFAULTS.maxAge) then return nil, "stale", false end
+  local units = opts.units or 1
+  local depth, got = Prices.DepthPrice(entry.rows, units)
+  if not depth then return nil, "empty", false end
   tsm = tsm or {}
-  local value = Prices.Cautious(depth, tsm.market) * Prices.SellRatio(id)
-    * Prices.Haircut(units, tsm.soldPerDay, opts.haircutFloor)
-  return value, "ok"
+  local thin = got < units / 2
+  local price = Prices.Cautious(depth, tsm.market)
+  if thin and not tsm.market then price = price * (opts.thinFactor or Prices.DEFAULTS.thinFactor) end
+  local value = price * Prices.SellRatio(id) * Prices.Haircut(units, tsm.soldPerDay, opts.haircutFloor)
+  return value, "ok", thin
 end

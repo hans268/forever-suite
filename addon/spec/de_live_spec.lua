@@ -79,13 +79,13 @@ describe("Disenchant live prices", function()
     answerAll()
     local v, why = ns.Live.UnitValue(ns.Data.DUST.strange)
     assert.equal("ok", why)
-    assert.near((21 * 256 + 79 * 565) / 100, v, 1e-9)
+    assert.near((21 * 256 + 279 * 565) / 300, v, 1e-9) -- dust: 300 units of session output
   end)
 
   it("treats a price older than a minute as stale", function()
     answerAll()
     client.now = client.now + 61
-    assert.same({ nil, "stale" }, { ns.Live.UnitValue(ns.Data.DUST.strange) })
+    assert.same({ nil, "stale", false }, { ns.Live.UnitValue(ns.Data.DUST.strange) })
   end)
 
   it("logs one liveScans row per material per 5 minutes", function()
