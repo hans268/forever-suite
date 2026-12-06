@@ -88,6 +88,47 @@ function H.installClient(opts)
       return true
     end,
   }
+  -- Auction house stand-in: records calls, holds results, and a lock flag.
+  local ah = { calls = {}, ready = true, commodity = {}, items = {}, browse = {} }
+  client.ah = ah
+  local function rec(name) return function(...) ah.calls[#ah.calls + 1] = { name, ... } end end
+  _G.C_AuctionHouse = {
+    IsThrottledMessageSystemReady = function() return ah.ready end,
+    MakeItemKey = function(itemID, itemLevel, suffix) return { itemID = itemID, itemLevel = itemLevel or 0, itemSuffix = suffix or 0 } end,
+    SendSearchQuery = rec("SendSearchQuery"), SendSellSearchQuery = rec("SendSellSearchQuery"),
+    SendBrowseQuery = rec("SendBrowseQuery"),
+    RefreshCommoditySearchResults = rec("RefreshCommoditySearchResults"),
+    RefreshItemSearchResults = rec("RefreshItemSearchResults"),
+    GetNumCommoditySearchResults = function(id) return #(ah.commodity[id] or {}) end,
+    GetCommoditySearchResultInfo = function(id, i) return (ah.commodity[id] or {})[i] end,
+    GetNumItemSearchResults = function(key) return #(ah.items[key.itemID] or {}) end,
+    GetItemSearchResultInfo = function(key, i) return (ah.items[key.itemID] or {})[i] end,
+    GetBrowseResults = function() return ah.browse end,
+  }
+  _G.Enum = { AuctionHouseSortOrder = { Price = 0, Name = 1, Level = 2, Bid = 3, Buyout = 4 } }
+  client.tickers = {}
+  _G.C_Timer = {
+    NewTicker = function(_, fn)
+      local t = { fn = fn }
+      function t:Cancel() self.cancelled = true end
+      client.tickers[#client.tickers + 1] = t
+      return t
+    end,
+    After = function(_, fn) client.tickers[#client.tickers + 1] = { fn = fn, once = true } end,
+  }
+  function client.tick(seconds)
+    client.now = client.now + (seconds or 0.1)
+    for _, t in ipairs(client.tickers) do
+      if not t.cancelled then
+        t.fn()
+        if t.once then t.cancelled = true end
+      end
+    end
+  end
+  _G.hooksecurefunc = function(tbl, name, hook)
+    local orig = tbl[name]
+    tbl[name] = function(...) local r = { orig(...) }; hook(...); return unpack(r) end
+  end
   _G.ForeverSuite_DB = opts.savedDB
   _G.ForeverSuite = nil
   _G.SLASH_FOREVERSUITE1, _G.SLASH_FOREVERSUITE2 = nil, nil
