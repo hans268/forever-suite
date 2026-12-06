@@ -18,3 +18,6 @@ Versions follow [SemVer](https://semver.org/) and stay at 0.x until the first in
 
 ### Changed
 - CI: Dependabot version-bump PRs skip the persona, PR-title and changelog rules; Warden reviews them.
+- Loader queues one load per module while in combat, however often the Salvager buff event fires.
+- `/fs` subcommands keep their owner: a module cannot replace a core command or another module's command (warns instead).
+- TSM wrapper logs only the first error per price source (counts the rest in `/fs selftest`) and drops expired cache entries every 500 writes.

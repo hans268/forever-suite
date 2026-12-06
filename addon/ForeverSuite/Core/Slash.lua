@@ -10,7 +10,16 @@ local commands = {} -- sub -> { fn = fn(rest), help = string, owner = string? }
 
 function Slash.Register(sub, fn, help, owner)
   assert(type(sub) == "string" and sub:match("^%w+$") and type(fn) == "function", "Slash:Register(sub, fn, help)")
-  commands[sub:lower()] = { fn = fn, help = help, owner = owner }
+  sub = sub:lower()
+  local cur = commands[sub]
+  -- A module may take over the loader's placeholder for its own command (owner "loader:<Name>:..."),
+  -- but never another owner's command. Returns true if registered.
+  if cur and cur.owner ~= owner and not (cur.owner and cur.owner:find("^loader:")) then
+    ns.Log.Warn(("/fs %s is already used by %s; not replaced."):format(sub, tostring(cur.owner or "core")))
+    return false
+  end
+  commands[sub] = { fn = fn, help = help, owner = owner }
+  return true
 end
 
 function Slash.Unregister(sub, owner)
@@ -56,8 +65,9 @@ function Slash.Dispatch(msg)
   end
 end
 
-function FS.Slash:Register(sub, fn, helpText)
-  Slash.Register(sub, fn, helpText)
+-- owner: the module's addon name, so two modules cannot take the same subcommand.
+function FS.Slash:Register(sub, fn, helpText, owner)
+  return Slash.Register(sub, fn, helpText, owner or "module")
 end
 
 SLASH_FOREVERSUITE1 = "/fs"

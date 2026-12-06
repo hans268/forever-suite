@@ -46,6 +46,24 @@ describe("Loader", function()
     assert.same({ "ForeverSuite_Disenchant" }, client.loadCalls)
   end)
 
+  it("queues one load per module however often the buff event fires in combat", function()
+    local ns, client = H.loadCore({ addons = { deAddon() } })
+    H.login(client)
+    client.inCombat = true
+    client.auras[1283701] = true
+    for _ = 1, 20 do
+      client.fire("UNIT_AURA", "player")
+    end
+    local queued = 0
+    for _, line in pairs(ns.db.diag.lines) do
+      if line:find("will load after combat", 1, true) then queued = queued + 1 end
+    end
+    assert.equal(1, queued)
+    client.inCombat = false
+    client.fire("PLAYER_REGEN_ENABLED")
+    assert.same({ "ForeverSuite_Disenchant" }, client.loadCalls)
+  end)
+
   it("hands /fs de to the module's own handler after loading it", function()
     local got
     local addon = deAddon({
@@ -76,5 +94,15 @@ describe("Loader", function()
     H.login(client)
     client.fire("MAIL_SHOW")
     assert.is_false(H.chatContains(client, "Could not load"))
+  end)
+
+  it("keeps a subcommand from being taken over by another owner", function()
+    local ns, client = H.loadCore({ addons = {} })
+    H.login(client)
+    assert.is_false(ForeverSuite.Slash:Register("version", function() end, "mine", "ForeverSuite_Other"))
+    assert.is_true(H.chatContains(client, "already used by core"))
+    assert.is_true(ForeverSuite.Slash:Register("x", function() end, "x", "ForeverSuite_A"))
+    assert.is_false(ForeverSuite.Slash:Register("x", function() end, "x", "ForeverSuite_B"))
+    assert.equal("ForeverSuite_A", ns.Slash.Owner("x"))
   end)
 end)

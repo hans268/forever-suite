@@ -13,6 +13,7 @@ FS.TSM = {}
 local HIT_TTL, MISS_TTL = 300, 30 -- TSM can finish loading its data after login, so misses expire fast
 local cache = ns.TSMCache.New(function() return GetTime() end, HIT_TTL, MISS_TTL)
 ns.tsmCache = cache
+local errorCount = {} -- source -> errors this session; only the first is logged
 
 function FS.TSM:Available()
   return type(TSM_API) == "table" and type(TSM_API.GetCustomPriceValue) == "function"
@@ -60,7 +61,11 @@ function FS.TSM:Value(source, item)
   end
   local ok, result = pcall(TSM_API.GetCustomPriceValue, source, itemString)
   if not ok then
-    ns.Log.Debug(("TSM error for %s: %s"):format(key, tostring(result)))
+    local n = (errorCount[source] or 0) + 1
+    errorCount[source] = n
+    if n == 1 then
+      ns.Log.Debug(("TSM error for %s: %s (later errors for this source are counted, not logged)"):format(key, tostring(result)))
+    end
     value, status = nil, "error"
   elseif type(result) == "number" then
     value, status = result, "ok"
@@ -86,6 +91,9 @@ ns.AddSelftest(function()
     return { "TSM: not loaded" }
   end
   local lines = { "TSM: loaded" }
+  for source, n in pairs(errorCount) do
+    lines[#lines + 1] = ("TSM errors for %s: %d"):format(source, n)
+  end
   if type(TSM_API.GetPriceSourceKeys) == "function" then
     local keys = {}
     local ok, err = pcall(TSM_API.GetPriceSourceKeys, keys)
