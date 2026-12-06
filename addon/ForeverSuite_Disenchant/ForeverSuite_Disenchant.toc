@@ -11,4 +11,7 @@
 
 Data.lua
 Model.lua
+Prices.lua
+Live.lua
+Commands.lua
 Init.lua

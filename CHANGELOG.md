@@ -5,6 +5,7 @@ Versions follow [SemVer](https://semver.org/) and stay at 0.x until the first in
 
 ## [Unreleased]
 ### Added
+- Disenchant live material prices: every material searched through the AH queue on open and every 45 s, unit value = min(depth price at one session's output per material kind (dust 300, essence 80, shard 10), TSM DBMarket), thin markets flagged (x0.9 without TSM) x sell ratio x soldPerDay haircut, stale after 60 s, `liveScans` log rows, `/fs de prices`; bands priced live and labelled with the Salvager assumption; a missing shard price counts as 0 ("partial").
 - Disenchant module skeleton: `ForeverSuite_Disenchant` TOC (load with the AH, on the Salvager buff, at a mailbox or on `/fs de`), versioned `ForeverDE_Log` (Ledger contract), disenchant table and value model (Salvager bonus, AH cut, buy cap = value -8% and >= 2s profit), `/fs de bands` priced from TSM as a check against the community sheet.
 - Suite layout: core `ForeverSuite` + LoadOnDemand `ForeverSuite_Disenchant`.
 - PR template with ToS check, CI (luacheck, TOC check, busted, ruff, pytest), in-game test checklist.

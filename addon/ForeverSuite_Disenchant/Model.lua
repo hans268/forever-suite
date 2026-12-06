@@ -92,23 +92,30 @@ end
 --- Value in copper of disenchanting one item with these outcomes, after the AH cut.
 --- @param priceOf function(id) -> copper each, or nil when unknown
 --- @param opts table|nil { cut, salvager, bonusChance } (Model.DEFAULTS fill the rest)
---- @return number|nil value (nil when any material has no price), table parts, table missing material ids
+--- A missing SHARD price counts as 0 and marks the value `partial` (it can only lower the cap; the 5-10% shard is
+--- the result most often unlisted). A missing dust or essence price gives no value at all (Sage, review of #11).
+--- @return number|nil value, table parts, table missing material ids, boolean partial
 function Model.Value(outcomes, priceOf, opts)
   local salvager, bonus, cut = opt(opts, "salvager"), opt(opts, "bonusChance"), opt(opts, "cut")
-  local gross, parts, missing = 0, {}, {}
+  local gross, parts, missing, partial = 0, {}, {}, false
   for _, r in ipairs(outcomes.results) do
     local price, filled = Model.PairPrice(r.id, priceOf)
+    local qty = Model.MeanQty(r, salvager, bonus)
     if price then
-      local each = r.chance * Model.MeanQty(r, salvager, bonus) * price
+      local each = r.chance * qty * price
       gross = gross + each
-      parts[#parts + 1] = { id = r.id, chance = r.chance, qty = Model.MeanQty(r, salvager, bonus), price = price,
-        filled = filled, value = each }
+      parts[#parts + 1] = { id = r.id, chance = r.chance, qty = qty, price = price, filled = filled, value = each }
     else
       missing[#missing + 1] = r.id
+      local m = Data.MATERIAL_BY_ID[r.id]
+      if m and m.kind == "shard" then
+        partial = true
+      else
+        return nil, parts, missing, partial
+      end
     end
   end
-  if #missing > 0 then return nil, parts, missing end
-  return gross * (1 - cut), parts, missing
+  return gross * (1 - cut), parts, missing, partial
 end
 
 --- The most to pay for one item of this value: value - margin, and at least minProfit under it. 0 when not worth it.
