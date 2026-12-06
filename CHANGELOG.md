@@ -17,6 +17,7 @@ Versions follow [SemVer](https://semver.org/) and stay at 0.x until the first in
 - Buy choke point `FS.AH:CreateBuyButton`: one purchase per click, only from that button's OnClick; per-session gold and item caps (`FS.AH:StartSession`, `SetSessionLimits`) checked before every purchase incl. ones on their way, counted on the game's purchase-success events (never on money changes), released only on a purchase-failure error, kept across /reload; commodity Start/quote/Confirm with ceiling, cap and 2 s checks.
 
 ### Changed
+- CI: `pr-rules` fails when a PR does not target `main`, so a stacked PR can't be merged into its base branch by mistake.
 - CI: Dependabot version-bump PRs skip the persona, PR-title and changelog rules; Warden reviews them.
 - Loader queues one load per module while in combat, however often the Salvager buff event fires.
 - `/fs` subcommands keep their owner: a module cannot replace a core command or another module's command (warns instead).

@@ -11,6 +11,15 @@ jobs:
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
+      # LO merges only into main. A stacked PR stays red here until its base PR has merged and it is retargeted.
+      - name: PR targets main
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$BASE_REF" != "main" ]; then
+            echo "::error::This PR targets '$BASE_REF', not main. Merge its base PR first, then retarget this PR to main (Edit next to the title)."
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
