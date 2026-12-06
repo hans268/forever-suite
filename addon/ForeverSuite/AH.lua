@@ -147,4 +147,162 @@ ns.AddSelftest(function()
 end)
 
 ------------------------------------------------------------------ buy section
--- (Purchase and post calls, the session caps and the buy button come in the next PR.)
+-- The only place in the suite that may call PlaceBid, StartCommoditiesPurchase, ConfirmCommoditiesPurchase,
+-- CancelCommoditiesPurchase, PostItem or PostCommodity (Warden R1; CI tools/check_buy_calls.py).
+-- Rules:
+-- * A purchase starts only inside the OnClick of a button made by FS.AH:CreateBuyButton: a real click or a
+--   key-bound /click macro, never the bus, a timer, OnUpdate or a coroutine.
+-- * One purchase per click. The module's armed state clears after every click.
+-- * Session caps (gold and items) are checked here before every purchase, including purchases still on their way.
+-- * A commodity purchase is Start -> price quote -> Confirm, counted as one purchase. Only one Start may be
+--   pending; Confirm happens only for the Start from that click, within 2 s, and only if the quoted total is within
+--   the unit ceiling x quantity and the caps. Otherwise it is cancelled with a reason.
+local Caps = ns.SessionCaps
+local QUOTE_WINDOW = 2      -- s from Start to an acceptable quote
+local CONFIRM_WAIT = 5      -- s to wait for a confirmed commodity purchase's result
+local SETTLE_TTL = 15       -- s for a purchase's money to drop before its reservation is released
+
+local session         -- ForeverSuite_DB.ahSession
+local inClick = false
+local commodity       -- the pending commodity purchase, or nil
+local lastMoney
+
+local function report(owner, status, info)
+  FS.Bus:Fire("FS_AH_BUY", owner, status, info)
+end
+
+local function expireReservations()
+  if session and Caps.Expire(session, GetTime(), SETTLE_TTL) > 0 then
+    ns.Log.Debug("a purchase got no money change in time: its reservation was released")
+  end
+end
+
+local function cancelCommodity(reason)
+  local p = commodity
+  if not p then return end
+  commodity = nil
+  pcall(API.CancelCommoditiesPurchase)
+  Caps.Release(session, p.token)
+  report(p.owner, "cancelled", { reason = reason, itemID = p.itemID, quantity = p.quantity })
+end
+
+local function buyItem(owner, deal)
+  local ok, reason = Caps.Check(session, deal.buyout, 1)
+  if not ok then return false, reason end
+  local token = Caps.Reserve(session, deal.buyout, 1, GetTime())
+  lastMoney = GetMoney()
+  API.PlaceBid(deal.auctionID, deal.buyout)
+  C_Timer.After(SETTLE_TTL, expireReservations)
+  report(owner, "sent", { auctionID = deal.auctionID, buyout = deal.buyout, token = token })
+  return true
+end
+
+local function buyCommodity(owner, deal)
+  if commodity then return false, "busy" end
+  local qty, ceiling = deal.quantity, deal.unitCeiling
+  if type(qty) ~= "number" or qty < 1 or type(ceiling) ~= "number" then return false, "badPrice" end
+  local ok, reason = Caps.Check(session, ceiling * qty, qty)
+  if not ok then return false, reason end
+  local token = Caps.Reserve(session, ceiling * qty, qty, GetTime())
+  local p = { owner = owner, itemID = deal.itemID, quantity = qty, ceiling = ceiling, token = token, at = GetTime() }
+  commodity = p
+  lastMoney = GetMoney()
+  API.StartCommoditiesPurchase(deal.itemID, qty)
+  C_Timer.After(QUOTE_WINDOW, function()
+    if commodity == p and not p.confirmed then cancelCommodity("noQuote") end
+  end)
+  report(owner, "sent", { itemID = deal.itemID, quantity = qty })
+  return true
+end
+
+-- deal = { kind = "item", auctionID, buyout } or { kind = "commodity", itemID, quantity, unitCeiling }
+local function buy(owner, deal)
+  if not inClick or coroutine.running() then return false, "notClick" end
+  if not core.open then return false, "ahClosed" end
+  if type(deal) ~= "table" then return false, "noDeal" end
+  if deal.kind == "commodity" then return buyCommodity(owner, deal) end
+  if deal.kind == "item" and deal.auctionID and type(deal.buyout) == "number" then return buyItem(owner, deal) end
+  return false, "badDeal"
+end
+
+-- Makes the button a module's Buy runs through. getDeal() returns the deal to buy now (or nil);
+-- onDone(ok, reason, deal) is told at once. Bind a key with a "/click <name>" macro.
+function FS.AH:CreateBuyButton(name, parent, owner, getDeal, onDone)
+  local button = CreateFrame("Button", name, parent or UIParent, "UIPanelButtonTemplate")
+  button:SetScript("OnClick", function()
+    if inClick then return end
+    inClick = true
+    local deal
+    local ok, bought, reason = pcall(function()
+      deal = getDeal()
+      return buy(owner, deal)
+    end)
+    inClick = false
+    core:SetBuyArmed(owner, false)
+    if not ok then
+      geterrorhandler()(bought)
+      bought, reason = false, "error"
+    end
+    if not bought then report(owner, "refused", { reason = reason }) end
+    if onDone then onDone(bought, reason, deal) end
+  end)
+  return button
+end
+
+-- Starts a new session: spending and item counts go back to zero. The only way caps reset.
+function FS.AH:StartSession(limits)
+  assert(type(limits) == "table" and type(limits.maxCopper) == "number" and type(limits.maxItems) == "number",
+    "AH:StartSession{maxCopper, maxItems}")
+  cancelCommodity("newSession")
+  return Caps.Start(session, limits, time())
+end
+
+function FS.AH:SetSessionLimits(limits) return Caps.SetLimits(session, limits) end
+function FS.AH:Session() return Caps.Snapshot(session) end
+
+FS.Bus:On("FS_CORE_READY", bus, function()
+  ns.db.ahSession = ns.db.ahSession or {}
+  session = ns.db.ahSession
+  Caps.OnLoad(session)
+end)
+FS.Bus:On("PLAYER_LOGIN", bus, function() lastMoney = GetMoney() end)
+FS.Bus:On("PLAYER_MONEY", bus, function()
+  local now = GetMoney()
+  local delta = (lastMoney or now) - now
+  lastMoney = now
+  if delta > 0 and Caps.OnMoneyDrop(session, delta) then
+    report(nil, "spent", { copper = delta })
+  end
+end)
+
+FS.Bus:On("COMMODITY_PRICE_UPDATED", bus, function(_, _, totalPrice)
+  local p = commodity
+  if not p or p.confirmed then return end
+  if GetTime() - p.at > QUOTE_WINDOW then return cancelCommodity("lateQuote") end
+  if type(totalPrice) ~= "number" or totalPrice > p.ceiling * p.quantity then return cancelCommodity("overCeiling") end
+  Caps.Release(session, p.token)
+  local ok, reason = Caps.Check(session, totalPrice, p.quantity)
+  if not ok then
+    p.token = Caps.Reserve(session, p.ceiling * p.quantity, p.quantity, GetTime()) -- released again by the cancel
+    return cancelCommodity(reason)
+  end
+  p.token = Caps.Reserve(session, totalPrice, p.quantity, GetTime())
+  p.confirmed = true
+  API.ConfirmCommoditiesPurchase(p.itemID, p.quantity)
+  C_Timer.After(CONFIRM_WAIT, function()
+    if commodity == p then commodity = nil end
+  end)
+  C_Timer.After(SETTLE_TTL, expireReservations)
+  report(p.owner, "confirmed", { itemID = p.itemID, quantity = p.quantity, total = totalPrice })
+end)
+FS.Bus:On("COMMODITY_PRICE_UNAVAILABLE", bus, function() cancelCommodity("noQuote") end)
+FS.Bus:On("COMMODITY_PURCHASE_SUCCEEDED", bus, function() commodity = nil end)
+FS.Bus:On("COMMODITY_PURCHASE_FAILED", bus, function()
+  local p = commodity
+  commodity = nil
+  if p then
+    Caps.Release(session, p.token)
+    report(p.owner, "failed", { itemID = p.itemID })
+  end
+end)
+FS.Bus:On("AUCTION_HOUSE_CLOSED", "core:ahbuy", function() cancelCommodity("ahClosed") end)

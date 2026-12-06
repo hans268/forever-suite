@@ -40,6 +40,7 @@ function H.installClient(opts)
     function f:RegisterEvent(e) self.events[e] = true end
     function f:UnregisterEvent(e) self.events[e] = nil end
     function f:SetScript(k, fn) self.scripts[k] = fn end
+    function f:Click() if self.scripts.OnClick then self.scripts.OnClick(self, "LeftButton") end end
     client.frames[#client.frames + 1] = f
     return f
   end
@@ -65,6 +66,13 @@ function H.installClient(opts)
   _G.time = function() return client.now end
   _G.GetTime = function() return client.now end
   _G.TSM_API = opts.tsm
+  client.money = opts.money or 1000000
+  _G.GetMoney = function() return client.money end
+  function client.spend(copper)
+    client.money = client.money - copper
+    client.fire("PLAYER_MONEY")
+  end
+  _G.UIParent = {}
   _G.InCombatLockdown = function() return client.inCombat end
   _G.UnitName = function() return opts.name or "Tester", opts.surname end
   _G.UnitFactionGroup = function() return opts.faction or "Alliance" end
@@ -104,6 +112,9 @@ function H.installClient(opts)
     GetNumItemSearchResults = function(key) return #(ah.items[key.itemID] or {}) end,
     GetItemSearchResultInfo = function(key, i) return (ah.items[key.itemID] or {})[i] end,
     GetBrowseResults = function() return ah.browse end,
+    PlaceBid = rec("PlaceBid"), StartCommoditiesPurchase = rec("StartCommoditiesPurchase"),
+    ConfirmCommoditiesPurchase = rec("ConfirmCommoditiesPurchase"),
+    CancelCommoditiesPurchase = rec("CancelCommoditiesPurchase"),
   }
   _G.Enum = { AuctionHouseSortOrder = { Price = 0, Name = 1, Level = 2, Bid = 3, Buyout = 4 } }
   client.tickers = {}
@@ -114,12 +125,12 @@ function H.installClient(opts)
       client.tickers[#client.tickers + 1] = t
       return t
     end,
-    After = function(_, fn) client.tickers[#client.tickers + 1] = { fn = fn, once = true } end,
+    After = function(delay, fn) client.tickers[#client.tickers + 1] = { fn = fn, once = true, due = client.now + delay } end,
   }
   function client.tick(seconds)
     client.now = client.now + (seconds or 0.1)
     for _, t in ipairs(client.tickers) do
-      if not t.cancelled then
+      if not t.cancelled and (not t.due or client.now >= t.due) then
         t.fn()
         if t.once then t.cancelled = true end
       end

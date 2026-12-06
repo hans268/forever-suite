@@ -11,6 +11,7 @@ Core\Util.lua
 Core\Schema.lua
 Core\Bus.lua
 Core\QueueCore.lua
+Core\SessionCaps.lua
 Core\Core.lua
 Core\Events.lua
 Core\Log.lua
