@@ -59,7 +59,16 @@ describe("Disenchant button", function()
     assert.same({ "spell", 0, 2 }, { aimed() })
     local r = _G.ForeverDE_Log.deResults
     assert.equal(1, #r)
-    assert.same({ 100, 11083, 3, true }, { r[1].srcItemID, r[1].matItemID, r[1].qty, r[1].salvager })
+    assert.same({ 1, 100, 28, 2, 4, 11083, 3, true },
+      { r[1].deId, r[1].srcItemID, r[1].ilvl, r[1].quality, r[1].classID, r[1].matItemID, r[1].qty, r[1].salvager })
+    -- Second cast: two materials (a Salvager extra) share one deId.
+    client.fire("UNIT_SPELLCAST_SENT", "player", nil, "guid2", 13262)
+    client.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid2", 13262)
+    client.loot[1] = { "|Hitem:11083::|h[Soul Dust]|h", 2 }
+    client.loot[2] = { "|Hitem:11134::|h[Lesser Mystic Essence]|h", 1 }
+    client.fire("LOOT_READY")
+    assert.equal(3, #r)
+    assert.same({ 2, 2, 101, 33, 2 }, { r[2].deId, r[3].deId, r[3].srcItemID, r[3].ilvl, r[3].classID })
   end)
 
   it("ignores other players' casts and other spells", function()

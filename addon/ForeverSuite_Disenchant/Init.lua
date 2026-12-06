@@ -26,7 +26,7 @@ ns.LOG_SPEC = {
   defaults = {
     sessions = {},   -- { id, start, stop, goldCap, itemCap }
     purchases = {},  -- { sessionId, ts, itemID, itemLevel, price }
-    deResults = {},  -- { sessionId, ts, srcItemID, matItemID, qty, salvager }
+    deResults = {},  -- { deId, sessionId, ts, srcItemID, ilvl, quality, classID, matItemID, qty, salvager }
     liveScans = {},  -- { ts, itemID, minBuyout, qty }
     itemInfo = {},   -- [itemID] = { ilvl, quality, equipLoc, classID }
   },

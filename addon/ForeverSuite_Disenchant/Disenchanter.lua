@@ -142,7 +142,9 @@ local function onSpell(event, unit, ...)
   if event == "UNIT_SPELLCAST_SENT" then
     state.casting = true
     local p = button and button.piece
-    pending = { t = GetTime(), itemID = p and p.itemID, salvager = DE.SalvagerLeft() ~= nil }
+    local info = p and ns.Sniper.InfoOf(p.itemID) or {}
+    pending = { t = GetTime(), itemID = p and p.itemID, salvager = DE.SalvagerLeft() ~= nil,
+      ilvl = info.ilvl, quality = info.quality, classID = info.classID }
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
     state.casting = false
   else -- failed or interrupted
@@ -158,12 +160,16 @@ local function onLoot()
   pending = nil
   local log = ns.log
   if p and GetTime() - p.t < DE.LOOT_WINDOW and log and not FS.Store:IsReadOnly("ForeverDE_Log") then
+    -- One deId per cast: rows of one disenchant group together, even two mats from one cast in the same second.
+    local last = log.deResults[#log.deResults]
+    local deId = (last and last.deId or 0) + 1
     for i = 1, GetNumLootItems() do
       local link = GetLootSlotLink(i)
       local id = link and tonumber(link:match("item:(%d+)"))
       local _, _, qty = GetLootSlotInfo(i)
       if id and Data.MATERIAL_BY_ID[id] and (qty or 0) > 0 then
-        log.deResults[#log.deResults + 1] = { sessionId = FS.AH:Session().id, ts = time(), srcItemID = p.itemID,
+        log.deResults[#log.deResults + 1] = { deId = deId, sessionId = FS.AH:Session().id, ts = time(),
+          srcItemID = p.itemID, ilvl = p.ilvl, quality = p.quality, classID = p.classID,
           matItemID = id, qty = qty, salvager = p.salvager }
       end
     end
