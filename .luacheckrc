@@ -17,10 +17,13 @@ read_globals = {
   -- Optional integrations
   "TSM_API",
   "C_AddOns",
+  -- Belongs to the game: the core may only write its own field.
+  SlashCmdList = { fields = { FOREVERSUITE = { read_only = false } }, other_fields = true },
 }
 -- SavedVariables / Data.lua tables the addon owns
 -- Only the core may create globals; modules reach it through ForeverSuite.
-globals = { "ForeverSuite", "ForeverSuite_DB", "SLASH_FOREVERSUITE1", "SLASH_FOREVERSUITE2", "SlashCmdList" }
+globals = { "ForeverSuite", "ForeverSuite_DB", "SLASH_FOREVERSUITE1", "SLASH_FOREVERSUITE2" }
+
 
 -- Modules must not add globals beyond their own SavedVariables.
 files["addon/ForeverSuite_Disenchant/**"] = {

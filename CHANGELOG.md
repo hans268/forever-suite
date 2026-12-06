@@ -11,3 +11,8 @@ Versions follow [SemVer](https://semver.org/) and stay at 0.x until the first in
 - TSM wrapper `FS.TSM:Value/Rate/Available`: optional, never errors, tells "TSM absent" from "no value", 5 min hit / 30 s miss cache, TSM price sources in `/fs selftest`.
 - Shared AH request queue `FS.AH` (ported from Salvager, MIT): one request in flight, refresh instead of repeat searches, all addons' sends counted toward a 60 s budget, priorities, coalescing, cache with `maxAge`, click gap for Buy, stuck-lock watchdog.
 - Buy choke point `FS.AH:CreateBuyButton`: one purchase per click, only from that button's OnClick; per-session gold and item caps (`FS.AH:StartSession`, `SetSessionLimits`) checked before every purchase incl. ones on their way, counted when money drops, kept across /reload; commodity Start/quote/Confirm with ceiling, cap and 2 s checks.
+### Changed
+- Loader queues one load per module while in combat, however often the Salvager buff event fires.
+- `/fs` subcommands keep their owner: a module cannot replace a core command or another module's command (warns instead).
+- TSM wrapper logs only the first error per price source (counts the rest in `/fs selftest`) and drops expired cache entries every 500 writes.
+

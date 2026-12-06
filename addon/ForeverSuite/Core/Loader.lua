@@ -10,6 +10,7 @@ local Loader = {}
 ns.Loader = Loader
 
 local armed = {} -- addonName -> { owners = {busOwner = event}, slashes = {sub = owner} }
+local deferred = {} -- addonName -> true while a load waits for combat to end
 
 function Loader.Clear(name)
   local entry = armed[name]
@@ -33,8 +34,15 @@ function Loader.Load(name, why)
   end
   if InCombatLockdown() then
     -- Modules create secure buttons while loading, which combat lockdown forbids.
-    ns.Log.Debug(("%s will load after combat (%s)"):format(name, tostring(why)))
-    FS.Combat:Defer(function() Loader.Load(name, why) end)
+    -- UNIT_AURA fires often in combat: queue one load per addon, not one per event.
+    if not deferred[name] then
+      deferred[name] = true
+      ns.Log.Debug(("%s will load after combat (%s)"):format(name, tostring(why)))
+      FS.Combat:Defer(function()
+        deferred[name] = nil
+        Loader.Load(name, why)
+      end)
+    end
     return false
   end
   local loaded, reason = C_AddOns.LoadAddOn(name)

@@ -76,4 +76,38 @@ describe("FS.TSM", function()
     SlashCmdList.FOREVERSUITE("selftest")
     assert.matches("TSM price sources %(2%): DBMarket, DBRegionSoldPerDay", table.concat(ns.db.selftest.lines, "\n"))
   end)
+
+  it("logs only the first error per source and counts the rest in the selftest", function()
+    local tsm = fakeTSM({ ["DBMarket|i:1"] = "throw", ["DBMarket|i:2"] = "throw" })
+    local ns, client = H.loadCore({ tsm = tsm })
+    H.login(client)
+    ForeverSuite.TSM:Value("DBMarket", 1)
+    ForeverSuite.TSM:Value("DBMarket", 2)
+    local logged = 0
+    for _, line in pairs(ns.db.diag.lines) do
+      if line:find("TSM error", 1, true) then logged = logged + 1 end
+    end
+    assert.equal(1, logged)
+    SlashCmdList.FOREVERSUITE("selftest")
+    assert.matches("TSM errors for DBMarket: 2", table.concat(ns.db.selftest.lines, "\n"))
+  end)
+end)
+
+describe("TSMCache eviction", function()
+  it("drops expired entries, keeps fresh ones, and runs on its own every EVICT_EVERY writes", function()
+    local TSMCache = H.loadPure("TSMCache").TSMCache
+    local t = 0
+    local c = TSMCache.New(function() return t end, 300, 30)
+    c:Set("hit", 1, "ok")
+    c:Set("miss", nil, "novalue")
+    t = 31
+    assert.equal(1, c:Evict())
+    assert.is_nil(c.entries.miss)
+    assert.is_not_nil(c.entries.hit)
+    t = 400
+    for i = 1, TSMCache.EVICT_EVERY - 1 do c:Set("k" .. i, i, "ok") end
+    assert.is_not_nil(c.entries.hit)
+    c:Set("last", 1, "ok")
+    assert.is_nil(c.entries.hit)
+  end)
 end)
