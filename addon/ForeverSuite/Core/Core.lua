@@ -43,7 +43,10 @@ function FS:RegisterModule(spec)
   local module = { name = spec.name, addon = spec.addon, spec = spec, enabled = false }
   ns.modules[spec.name] = module
   if spec.onEnable then
+    -- Calls inside onEnable that take an owner (FS.Slash:Register) default to this module's addon.
+    ns.enablingAddon = spec.addon or spec.name
     local ok, err = pcall(spec.onEnable, FS)
+    ns.enablingAddon = nil
     if not ok then
       ns.Log.Warn(("%s failed to start and is disabled for this session: %s"):format(spec.name, tostring(err)))
       return nil, err
