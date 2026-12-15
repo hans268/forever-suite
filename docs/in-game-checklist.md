@@ -10,6 +10,7 @@ Run with LO before each release. Test on cheap items first. Keep `/console scrip
 - [ ] With the disenchant module disabled, the core still works.
 - [ ] `/fs selftest` lists core version, API 1, character key, modules, and with TSM installed the Forever price source names (DBMarket, DBRegionSaleRate, ...). Paste the report into the result notes.
 - [ ] No `ADDON_ACTION_BLOCKED` / `ADDON_ACTION_FORBIDDEN` in chat or the error log for the whole session.
+- [ ] [Unknown] Played time: after login or `/reload`, no "Total time played" lines appear in chat, `/fs selftest` shows the character with a snapshot, and typing `/played` 15 s later still prints normally.
 
 ## 1. ToS: one press, one buy
 - [ ] One key press buys at most one auction. Holding the key or pressing during a pending buy does nothing extra.
