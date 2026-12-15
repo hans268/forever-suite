@@ -13,6 +13,7 @@ ns.DB_SPEC = {
     cache = { commodity = {} }, -- itemID -> true/false, stable once seen at the AH
     diag = { lines = {}, next = 1 },
     ahSession = {}, -- session caps for auction purchases (AH.lua)
+    ui = { positions = {} }, -- panel name -> { point, relPoint, x, y }
   },
   migrations = {},
 }
