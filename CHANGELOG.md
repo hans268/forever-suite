@@ -15,6 +15,7 @@ Versions follow [SemVer](https://semver.org/) and stay at 0.x until the first in
 - TSM wrapper `FS.TSM:Value/Rate/Available`: optional, never errors, tells "TSM absent" from "no value", 5 min hit / 30 s miss cache, TSM price sources in `/fs selftest`.
 - Shared AH request queue `FS.AH` (ported from Salvager, MIT): one request in flight, refresh instead of repeat searches, all addons' sends counted toward a 60 s budget, priorities, coalescing, cache with `maxAge`, click gap for Buy, stuck-lock watchdog.
 - Buy choke point `FS.AH:CreateBuyButton`: one purchase per click, only from that button's OnClick; per-session gold and item caps (`FS.AH:StartSession`, `SetSessionLimits`) checked before every purchase incl. ones on their way, counted on the game's purchase-success events (never on money changes), released only on a purchase-failure error, kept across /reload; commodity Start/quote/Confirm with ceiling, cap and 2 s checks.
+- Job runner `FS.Jobs:Run/Yield/Cancel/IsRunning/SetBudget`: coroutines sharing a 4 ms per-frame budget, round robin, paused in combat unless a job opts out, running jobs in `/fs selftest`.
 
 ### Changed
 - CI: `pr-rules` fails when a PR does not target `main`, so a stacked PR can't be merged into its base branch by mistake.

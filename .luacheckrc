@@ -8,7 +8,7 @@ files["addon/spec/**"] = { std = "+busted" }
 
 read_globals = {
   -- Core
-  "CreateFrame", "C_Timer", "GetTime", "time", "date", "hooksecurefunc",
+  "CreateFrame", "C_Timer", "debugprofilestop", "GetTime", "time", "date", "hooksecurefunc",
   "UIParent", "GameTooltip", "DEFAULT_CHAT_FRAME",
   "geterrorhandler", "GetMoney", "InCombatLockdown", "UnitName", "UnitFactionGroup", "C_UnitAuras",
   "GetItemInfo", "GetCoinTextureString", "C_Item",
