@@ -21,6 +21,8 @@ Core\Store.lua
 Core\Settings.lua
 Core\Combat.lua
 Core\Slash.lua
+Core\Chars.lua
+Core\Items.lua
 Core\JobsRun.lua
 Core\TSM.lua
 AH.lua
