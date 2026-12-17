@@ -17,6 +17,7 @@ Versions follow [SemVer](https://semver.org/) and stay at 0.x until the first in
 - Buy choke point `FS.AH:CreateBuyButton`: one purchase per click, only from that button's OnClick; per-session gold and item caps (`FS.AH:StartSession`, `SetSessionLimits`) checked before every purchase incl. ones on their way, counted on the game's purchase-success events (never on money changes), released only on a purchase-failure error, kept across /reload; commodity Start/quote/Confirm with ceiling, cap and 2 s checks.
 - Item cache `FS.Items:Info/Load/IsCommodity`: instant answers once the client has the item, a callback when it loads (or "unknown"), commodity status learnt from AH answers and saved.
 - Cross-character store `FS.Chars:Key/Get/Set/List/Snapshot` keyed by name + faction, with a core snapshot (level, class, XP, money, played time, last seen) refreshed at login, level-up and logout.
+- Job runner `FS.Jobs:Run/Yield/Cancel/IsRunning/SetBudget`: coroutines sharing a 4 ms per-frame budget, round robin, paused in combat unless a job opts out, running jobs in `/fs selftest`.
 
 ### Changed
 - CI: `pr-rules` fails when a PR does not target `main`, so a stacked PR can't be merged into its base branch by mistake.

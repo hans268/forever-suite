@@ -10,6 +10,7 @@
 Core\Util.lua
 Core\Schema.lua
 Core\Bus.lua
+Core\Jobs.lua
 Core\TSMCache.lua
 Core\QueueCore.lua
 Core\SessionCaps.lua
@@ -22,6 +23,7 @@ Core\Combat.lua
 Core\Slash.lua
 Core\Chars.lua
 Core\Items.lua
+Core\JobsRun.lua
 Core\TSM.lua
 AH.lua
 Core\Loader.lua
