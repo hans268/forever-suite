@@ -21,6 +21,8 @@ Core\Settings.lua
 Core\Combat.lua
 Core\UI.lua
 Core\Slash.lua
+Core\Chars.lua
+Core\Items.lua
 Core\TSM.lua
 AH.lua
 Core\Loader.lua
