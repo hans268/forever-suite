@@ -8,15 +8,19 @@ FS.Slash = {}
 
 local commands = {} -- sub -> { fn = fn(rest), help = string, owner = string? }
 
+-- owner: nil for core commands, the addon name for a module, "loader:<Addon>:..." for the loader's placeholders.
+-- A placeholder can be taken over only by the addon it loads (<Addon>); any other owner's command is never
+-- replaced. Returns true if registered.
 function Slash.Register(sub, fn, help, owner)
   assert(type(sub) == "string" and sub:match("^%w+$") and type(fn) == "function", "Slash:Register(sub, fn, help)")
   sub = sub:lower()
   local cur = commands[sub]
-  -- A module may take over the loader's placeholder for its own command (owner "loader:<Name>:..."),
-  -- but never another owner's command. Returns true if registered.
-  if cur and cur.owner ~= owner and not (cur.owner and cur.owner:find("^loader:")) then
-    ns.Log.Warn(("/fs %s is already used by %s; not replaced."):format(sub, tostring(cur.owner or "core")))
-    return false
+  if cur and cur.owner ~= owner then
+    local placeholderFor = cur.owner and cur.owner:match("^loader:([^:]+):")
+    if not (placeholderFor and placeholderFor == owner) then
+      ns.Log.Warn(("/fs %s is already used by %s; not replaced."):format(sub, tostring(cur.owner or "core")))
+      return false
+    end
   end
   commands[sub] = { fn = fn, help = help, owner = owner }
   return true
@@ -65,9 +69,16 @@ function Slash.Dispatch(msg)
   end
 end
 
--- owner: the module's addon name, so two modules cannot take the same subcommand.
+-- owner: the module's addon name. Inside a module's onEnable it can be left out: the core fills in
+-- the addon given to RegisterModule. Elsewhere it is required, so two modules never share an owner.
 function FS.Slash:Register(sub, fn, helpText, owner)
-  return Slash.Register(sub, fn, helpText, owner or "module")
+  owner = owner or ns.enablingAddon
+  if type(owner) ~= "string" or owner == "" or owner:find("^loader:") then
+    ns.Log.Warn(("/fs %s not registered: pass your addon name as the owner (Slash:Register(sub, fn, help, addonName))")
+      :format(tostring(sub)))
+    return false
+  end
+  return Slash.Register(sub, fn, helpText, owner)
 end
 
 SLASH_FOREVERSUITE1 = "/fs"
