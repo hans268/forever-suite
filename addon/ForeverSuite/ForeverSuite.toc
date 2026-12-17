@@ -19,6 +19,7 @@ Core\Log.lua
 Core\Store.lua
 Core\Settings.lua
 Core\Combat.lua
+Core\UI.lua
 Core\Slash.lua
 Core\Chars.lua
 Core\Items.lua
