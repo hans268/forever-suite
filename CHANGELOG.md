@@ -24,3 +24,4 @@ Versions follow [SemVer](https://semver.org/) and stay at 0.x until the first in
 - Loader queues one load per module while in combat, however often the Salvager buff event fires.
 - `/fs` subcommands keep their owner: a module cannot replace a core command or another module's command (warns instead).
 - TSM wrapper logs only the first error per price source (counts the rest in `/fs selftest`) and drops expired cache entries every 500 writes.
+- `/fs` command owners: a module's commands are owned by its addon (filled in during `onEnable`, required elsewhere), and a loader placeholder can only be taken over by the addon it loads.

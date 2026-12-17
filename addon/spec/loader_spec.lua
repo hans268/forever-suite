@@ -68,7 +68,12 @@ describe("Loader", function()
     local got
     local addon = deAddon({
       onLoad = function()
-        ForeverSuite.Slash:Register("de", function(rest) got = rest end, "disenchant panel")
+        ForeverSuite:RegisterModule({
+          name = "Disenchant", addon = "ForeverSuite_Disenchant",
+          onEnable = function(FS)
+            FS.Slash:Register("de", function(rest) got = rest end, "disenchant panel") -- owner filled in by the core
+          end,
+        })
       end,
     })
     local _, client = H.loadCore({ addons = { addon } })
@@ -104,5 +109,23 @@ describe("Loader", function()
     assert.is_true(ForeverSuite.Slash:Register("x", function() end, "x", "ForeverSuite_A"))
     assert.is_false(ForeverSuite.Slash:Register("x", function() end, "x", "ForeverSuite_B"))
     assert.equal("ForeverSuite_A", ns.Slash.Owner("x"))
+  end)
+
+  it("lets only the module it loads take over a loader placeholder", function()
+    local ns, client = H.loadCore({ addons = { deAddon() } })
+    H.login(client)
+    assert.is_false(ForeverSuite.Slash:Register("de", function() end, "theirs", "ForeverSuite_Other"))
+    assert.matches("^loader:ForeverSuite_Disenchant:", ns.Slash.Owner("de"))
+    assert.is_true(ForeverSuite.Slash:Register("de", function() end, "ours", "ForeverSuite_Disenchant"))
+    assert.equal("ForeverSuite_Disenchant", ns.Slash.Owner("de"))
+  end)
+
+  it("refuses a module command without an owner outside onEnable", function()
+    local ns, client = H.loadCore({ addons = {} })
+    H.login(client)
+    assert.is_false(ForeverSuite.Slash:Register("y", function() end, "y"))
+    assert.is_nil(ns.Slash.Owner("y"))
+    assert.is_true(H.chatContains(client, "pass your addon name"))
+    assert.is_false(ForeverSuite.Slash:Register("y", function() end, "y", "loader:ForeverSuite_X:slash:y"))
   end)
 end)
