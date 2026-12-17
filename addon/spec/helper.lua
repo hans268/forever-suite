@@ -76,6 +76,41 @@ function H.installClient(opts)
   _G.InCombatLockdown = function() return client.inCombat end
   _G.UnitName = function() return opts.name or "Tester", opts.surname end
   _G.UnitFactionGroup = function() return opts.faction or "Alliance" end
+  client.player = { level = 12, class = "MAGE", xp = 300, xpMax = 1000 }
+  _G.UnitLevel = function() return client.player.level end
+  _G.UnitClass = function() return "Mage", client.player.class end
+  _G.UnitXP = function() return client.player.xp end
+  _G.UnitXPMax = function() return client.player.xpMax end
+  client.playedRequests = 0
+  _G.RequestTimePlayed = function() client.playedRequests = client.playedRequests + 1 end
+  _G.NUM_CHAT_WINDOWS = 2
+  _G.ChatFrame1 = newFrame()
+  _G.ChatFrame1:RegisterEvent("TIME_PLAYED_MSG")
+  function _G.ChatFrame1:IsEventRegistered(e) return self.events[e] == true end
+  _G.ChatFrame2 = nil
+  -- Item data: client.items[id] = { name, quality, ... } once "loaded"; client.knownItems[id] = true if it exists.
+  client.items, client.knownItems, client.itemWaits = {}, {}, {}
+  _G.C_Item = {
+    GetItemInfoInstant = function(id) if client.knownItems[id] or client.items[id] then return id end end,
+    GetItemInfo = function(id)
+      local i = client.items[id]
+      if i then
+        return i.name, "|Hitem:" .. id .. "|h", i.quality, i.itemLevel, i.minLevel, nil, nil, nil, i.equipLoc, 1, i.sellPrice,
+          i.classID, i.subclassID, i.bindType
+      end
+    end,
+  }
+  _G.Item = {
+    CreateFromItemID = function(_, id)
+      return { ContinueOnItemLoad = function(_, cb) client.itemWaits[#client.itemWaits + 1] = { id = id, cb = cb } end }
+    end,
+  }
+  function client.loadItem(id, info)
+    client.items[id] = info
+    for _, w in ipairs(client.itemWaits) do
+      if w.id == id and not w.done then w.done = true; w.cb() end
+    end
+  end
   _G.C_UnitAuras = {
     GetPlayerAuraBySpellID = function(id) return client.auras[id] and { spellId = id } or nil end,
   }
